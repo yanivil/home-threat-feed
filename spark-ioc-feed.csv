@@ -1997,3 +1997,6 @@ confirmed-domain-92bbcf63ef,c2api.brokerok.org,Domain,medium,high,AB,News 2026-1
 confirmed-ip-0008dd1c91,95.181.213.21,IP,high,high,AB,News 2026-11-18 Bazuka Android banking trojan server - confirmed 2026-11-23
 confirmed-ip-a88fa053da,170.168.61.117,IP,medium,high,AB,News 2026-11-18 Bazuka banking trojan panel and C2 - confirmed 2026-11-23
 confirmed-domain-cac8fbb1a6,gargona.cash,Domain,medium,high,AB,News 2026-11-18 Bazuka banking trojan panel and C2 - confirmed 2026-11-23
+confirmed-ip-53b497842d,93.123.109.122,IP,high,high,AB,Inbound probe of WAN - Spark syslog 2026-11-24 - seen in Spark logs 2026-11-24 - confirmed 2026-11-24
+confirmed-ip-0d4ee1823e,208.102.160.191,IP,high,high,AB,Inbound probe of WAN - Spark syslog 2026-11-24 - seen in Spark logs 2026-11-24 - confirmed 2026-11-24
+confirmed-ip-ed84cff31c,45.135.193.159,IP,medium,high,AB,Inbound probe of WAN - Spark syslog 2026-11-24 - seen in Spark logs 2026-11-24 - confirmed 2026-11-24
