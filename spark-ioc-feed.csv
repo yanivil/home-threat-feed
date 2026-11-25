@@ -2000,3 +2000,23 @@ confirmed-domain-cac8fbb1a6,gargona.cash,Domain,medium,high,AB,News 2026-11-18 B
 confirmed-ip-53b497842d,93.123.109.122,IP,high,high,AB,Inbound probe of WAN - Spark syslog 2026-11-24 - seen in Spark logs 2026-11-24 - confirmed 2026-11-24
 confirmed-ip-0d4ee1823e,208.102.160.191,IP,high,high,AB,Inbound probe of WAN - Spark syslog 2026-11-24 - seen in Spark logs 2026-11-24 - confirmed 2026-11-24
 confirmed-ip-ed84cff31c,45.135.193.159,IP,medium,high,AB,Inbound probe of WAN - Spark syslog 2026-11-24 - seen in Spark logs 2026-11-24 - confirmed 2026-11-24
+confirmed-domain-96c82de325,cosmical2049.com,Domain,high,high,AB,News 2026-11-23 LOM ClickFix kit on WordPress - confirmed 2026-11-25
+confirmed-domain-c6b9471f98,copiose.org,Domain,high,high,AB,News 2026-11-23 LOM ClickFix kit on WordPress - confirmed 2026-11-25
+confirmed-domain-6ded5027db,internetserchinkas.co,Domain,high,high,AB,News 2026-11-23 LOM ClickFix kit on WordPress - confirmed 2026-11-25
+confirmed-domain-76b364fabb,interseq.at,Domain,high,high,AB,News 2026-11-23 LOM ClickFix kit on WordPress - confirmed 2026-11-25
+confirmed-domain-92c392083c,mlroweb.com,Domain,high,high,AB,News 2026-11-23 LOM ClickFix kit on WordPress - confirmed 2026-11-25
+confirmed-domain-7aeefe98f9,escapeai.live,Domain,high,high,AB,News 2026-11-23 LOM ClickFix kit on WordPress - confirmed 2026-11-25
+confirmed-domain-7222f47c14,cloudflare.vc,Domain,high,high,AB,News 2026-11-23 Fake Cloudflare verification ClickFix lure - confirmed 2026-11-25
+confirmed-domain-c113a7ec77,cloudflare-protect.net,Domain,high,high,AB,News 2026-11-23 Fake Cloudflare verification ClickFix lure - confirmed 2026-11-25
+confirmed-domain-3c4a8cff2a,get-verification.to,Domain,high,high,AB,News 2026-11-23 Fake Cloudflare verification ClickFix lure - confirmed 2026-11-25
+confirmed-domain-513cf275b6,cloudflare.bz,Domain,high,high,AB,News 2026-11-23 Fake Cloudflare verification ClickFix lure - confirmed 2026-11-25
+confirmed-domain-4411006a66,get-entry.to,Domain,high,high,AB,News 2026-11-23 Fake Cloudflare verification ClickFix lure - confirmed 2026-11-25
+confirmed-ip-64cb67406c,94.103.1.233,IP,high,high,AB,News 2026-11-23 ClickFix lure hosting server - confirmed 2026-11-25
+confirmed-domain-abd1fefb2a,cloudyredirect.online,Domain,high,high,AB,News 2026-11-23 Fake CAPTCHA ClickFix EtherHiding kit - confirmed 2026-11-25
+confirmed-domain-ea77d67d16,webpageclouds.online,Domain,high,high,AB,News 2026-11-23 Fake CAPTCHA ClickFix EtherHiding kit - confirmed 2026-11-25
+confirmed-domain-6e5f345a3d,authshipup.net,Domain,high,high,AB,News 2026-11-23 Fake CAPTCHA ClickFix EtherHiding kit - confirmed 2026-11-25
+confirmed-domain-dab1730580,runtimerailbit.com,Domain,high,high,AB,News 2026-11-23 Fake CAPTCHA ClickFix EtherHiding kit - confirmed 2026-11-25
+confirmed-domain-fa43ee72b7,servicestatlab.com,Domain,high,high,AB,News 2026-11-23 Fake CAPTCHA ClickFix EtherHiding kit - confirmed 2026-11-25
+confirmed-domain-4b5d5adeab,admetricslab.org,Domain,high,high,AB,News 2026-11-23 Fake CAPTCHA ClickFix EtherHiding kit - confirmed 2026-11-25
+confirmed-domain-f814c2faa1,soft-update.dev,Domain,high,high,AB,News 2026-11-23 Fake CAPTCHA ClickFix EtherHiding kit - confirmed 2026-11-25
+confirmed-domain-ad4c9a9edf,reed-koaor-tekzr.pro,Domain,high,high,AB,News 2026-11-23 macOS fake reCAPTCHA ClickFix kit - confirmed 2026-11-25
