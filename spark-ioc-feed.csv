@@ -2036,3 +2036,5 @@ confirmed-domain-b4945bd0bf,aldi.kindredmart.shop,Domain,high,high,AB,News 2026-
 confirmed-domain-c47d1855ca,aldi.neldmart.shop,Domain,high,high,AB,News 2026-11-23 Fake Aldi shop lure - confirmed 2026-11-26
 confirmed-domain-4e69215296,zhqparlids.shop,Domain,high,high,AB,News 2026-11-23 Fake Lidl shop lure - confirmed 2026-11-26
 confirmed-ip-0b3b696d18,5.182.209.51,IP,medium,high,AB,News 2026-11-23 Fake premium brand outlet hosting - confirmed 2026-11-26
+confirmed-ip-398dbfc9a3,85.217.140.12,IP,high,high,AB,Inbound probe of WAN - Spark syslog 2026-11-26 - seen in Spark logs 2026-11-26 - confirmed 2026-11-26
+confirmed-ip-bfe0322eeb,85.217.140.51,IP,high,high,AB,Inbound probe of WAN - Spark syslog 2026-11-26 - seen in Spark logs 2026-11-26 - confirmed 2026-11-26
