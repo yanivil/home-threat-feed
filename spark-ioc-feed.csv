@@ -2020,3 +2020,19 @@ confirmed-domain-fa43ee72b7,servicestatlab.com,Domain,high,high,AB,News 2026-11-
 confirmed-domain-4b5d5adeab,admetricslab.org,Domain,high,high,AB,News 2026-11-23 Fake CAPTCHA ClickFix EtherHiding kit - confirmed 2026-11-25
 confirmed-domain-f814c2faa1,soft-update.dev,Domain,high,high,AB,News 2026-11-23 Fake CAPTCHA ClickFix EtherHiding kit - confirmed 2026-11-25
 confirmed-domain-ad4c9a9edf,reed-koaor-tekzr.pro,Domain,high,high,AB,News 2026-11-23 macOS fake reCAPTCHA ClickFix kit - confirmed 2026-11-25
+confirmed-ip-0e34d11355,202.110.70.60,IP,high,high,AB,News 2026-11-25 Cling IoT botnet payload download - confirmed 2026-11-26
+confirmed-ip-99dbb0b7be,58.211.144.243,IP,high,high,AB,News 2026-11-25 Cling IoT botnet payload download - confirmed 2026-11-26
+confirmed-ip-a459d8bae5,120.193.219.210,IP,high,high,AB,News 2026-11-25 Cling IoT botnet payload download - confirmed 2026-11-26
+confirmed-ip-70021cc611,209.99.188.119,IP,medium,high,AB,News 2026-11-25 Cling IoT botnet STUN C2 - confirmed 2026-11-26
+confirmed-domain-e5131df5bb,thisisafalsepositive.st,Domain,high,high,AB,News 2026-11-25 Fake Minecraft mod infostealer C2 - confirmed 2026-11-26
+confirmed-domain-f091a2a08f,pitbullstreet.shop,Domain,high,high,AB,News 2026-11-23 Black Friday fake shop network - confirmed 2026-11-26
+confirmed-domain-94dcc25934,pitbullstyle.shop,Domain,high,high,AB,News 2026-11-23 Black Friday fake shop network - confirmed 2026-11-26
+confirmed-domain-ed2a33b731,toppersaleclub.shop,Domain,high,high,AB,News 2026-11-23 Black Friday fake shop network - confirmed 2026-11-26
+confirmed-domain-35be1552fa,pitbulldiscount.shop,Domain,high,high,AB,News 2026-11-23 Black Friday fake shop network - confirmed 2026-11-26
+confirmed-domain-1c46e013f5,pitbullwave.shop,Domain,high,high,AB,News 2026-11-23 Black Friday fake shop network - confirmed 2026-11-26
+confirmed-domain-5f02f5c3d5,revolutionrace-bf.shop,Domain,high,high,AB,News 2026-11-23 Black Friday fake shop network - confirmed 2026-11-26
+confirmed-domain-77c86e806a,aldi.noblehart.shop,Domain,high,high,AB,News 2026-11-23 Fake Aldi shop lure - confirmed 2026-11-26
+confirmed-domain-b4945bd0bf,aldi.kindredmart.shop,Domain,high,high,AB,News 2026-11-23 Fake Aldi shop lure - confirmed 2026-11-26
+confirmed-domain-c47d1855ca,aldi.neldmart.shop,Domain,high,high,AB,News 2026-11-23 Fake Aldi shop lure - confirmed 2026-11-26
+confirmed-domain-4e69215296,zhqparlids.shop,Domain,high,high,AB,News 2026-11-23 Fake Lidl shop lure - confirmed 2026-11-26
+confirmed-ip-0b3b696d18,5.182.209.51,IP,medium,high,AB,News 2026-11-23 Fake premium brand outlet hosting - confirmed 2026-11-26
