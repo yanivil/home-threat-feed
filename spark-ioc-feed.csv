@@ -2038,3 +2038,5 @@ confirmed-domain-4e69215296,zhqparlids.shop,Domain,high,high,AB,News 2026-11-23 
 confirmed-ip-0b3b696d18,5.182.209.51,IP,medium,high,AB,News 2026-11-23 Fake premium brand outlet hosting - confirmed 2026-11-26
 confirmed-ip-398dbfc9a3,85.217.140.12,IP,high,high,AB,Inbound probe of WAN - Spark syslog 2026-11-26 - seen in Spark logs 2026-11-26 - confirmed 2026-11-26
 confirmed-ip-bfe0322eeb,85.217.140.51,IP,high,high,AB,Inbound probe of WAN - Spark syslog 2026-11-26 - seen in Spark logs 2026-11-26 - confirmed 2026-11-26
+confirmed-ip-66adac8439,216.180.246.2,IP,medium,high,AB,Inbound probe of WAN - Spark syslog 2026-11-27 - seen in Spark logs 2026-11-27 - confirmed 2026-11-27
+confirmed-ip-058f8c73c2,213.202.230.211,IP,medium,high,AB,Inbound probe of WAN - Spark syslog 2026-11-27 - seen in Spark logs 2026-11-27 - confirmed 2026-11-27
