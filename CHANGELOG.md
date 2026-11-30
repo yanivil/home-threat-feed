@@ -42,6 +42,9 @@ All notable changes to this feed are recorded here.
   reply names the line to fix. See the README, "Format", and `docs/system-design.md`, D8.
 
 ### Changed
+- The news check runs once a week, on Sundays at 06:30, instead of every morning: its
+  LaunchAgent gains `Weekday` 0. It already reads the last seven days of reporting, so the
+  week stays covered. See `docs/system-design.md`, D15.
 - A confirmed row is named `confirmed-<type>-<hash>` instead of `vt-<type>-<hash>` (726 rows
   renamed; a gateway that keys on `UNIQ-NAME` sees them leave and return once, the values blocked
   throughout), the 241 hand-added rows that still credited a research outlet or agency say

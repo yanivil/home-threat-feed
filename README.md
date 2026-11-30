@@ -291,7 +291,7 @@ time.
 - Two days of capture are read because at 07:30 today's file holds only a few hours;
   `syslog/checked.json` keeps yesterday's indicators from being looked up twice. The default
   400 lookups take under two hours, fine for a morning job, and leave 100 of the free key's
-  500 a day: 40 for the news check ("News agent" below) and 60 for the bot and runs by hand.
+  500 a day: 40 for the Sunday news check ("News agent" below) and 60 for the bot and runs by hand.
 - The pull first brings in rows committed elsewhere (the GitHub web editor, the monthly
   re-check on Actions). A pull or push that fails is logged as `ERROR` with a notification,
   the run exits non-zero, and a commit that could not be pushed stays local until the next run
@@ -581,7 +581,7 @@ day).
 ### Quotas
 
 The free key allows 500 lookups a day and 4 a minute. The daily check spends up to
-400 of the day's 500 (`MAX_LOOKUPS` lowers that) and the 06:30 news check up to 40
+400 of the day's 500 (`MAX_LOOKUPS` lowers that) and the Sunday 06:30 news check up to 40
 (`MAX_CANDIDATES`, "News agent" below); your checks through the bot (one lookup per
 indicator), each `/who` and each attacker note (one lookup each) share the remaining 60. While
 a check is writing the feed (`syslog/.feed-lock` exists: the daily check until its push, the news
@@ -632,7 +632,7 @@ for that reason.
 
 `news_agent.py` asks Claude (Opus 5.5 with web search and web fetch, one call) which network
 indicators the last seven days of public security reporting name, keeps the home-relevant ones,
-and lets the reputation service decide; `news_check.sh` does that every morning at 06:30 through
+and lets the reputation service decide; `news_check.sh` does that every Sunday at 06:30 through
 `launchd/com.spark-ioc-feed.news.plist` and commits what the service confirms. The design and the
 reasons are in `docs/system-design.md`, D7.
 

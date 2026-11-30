@@ -443,7 +443,7 @@ class NewsCheckTest(unittest.TestCase):
 
 
 class NewsPlistTest(unittest.TestCase):
-    def test_runs_the_script_every_morning_at_0630_under_python_app_and_logs_under_library(self):
+    def test_runs_the_script_every_sunday_at_0630_under_python_app_and_logs_under_library(self):
         plist = plistlib.loads(PLIST.read_bytes())
         program, flag, command = plist["ProgramArguments"]
 
@@ -452,11 +452,12 @@ class NewsPlistTest(unittest.TestCase):
         self.assertEqual(flag, "-c")
         self.assertIn("'/bin/bash'", command)
         self.assertIn(plist["WorkingDirectory"] + "/news_check.sh", command)
-        self.assertEqual(plist["StartCalendarInterval"], {"Hour": 6, "Minute": 30})
+        # Weekly since 2026-11-30 (D15): launchd's Weekday 0 is Sunday.
+        self.assertEqual(plist["StartCalendarInterval"], {"Weekday": 0, "Hour": 6, "Minute": 30})
         log = plist["StandardOutPath"]
         self.assertTrue(log.endswith("/Library/Logs/spark-ioc-feed/news-check.log"), log)
         self.assertEqual(plist["StandardErrorPath"], log)
-        self.assertNotIn("RunAtLoad", plist, "a daily job must not fire on every login")
+        self.assertNotIn("RunAtLoad", plist, "a scheduled job must not fire on every login")
 
 
 if __name__ == "__main__":

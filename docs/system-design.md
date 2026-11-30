@@ -30,7 +30,7 @@ iMac "home-server" (on the LAN), user home-server     |            v  spark-ioc-
    |      -> spark_brief.py --send (the morning brief to Telegram)
    |      macOS notification on outbound hits and on errors; a Telegram notice when a run fails
    |
-   +-- news_check.sh       (LaunchAgent com.spark-ioc-feed.news, 06:30)
+   +-- news_check.sh       (LaunchAgent com.spark-ioc-feed.news, Sundays 06:30)
    |      news_agent.py (Claude: web search + web fetch, filtered by our code) -> syslog/news-<date>.txt
    |      -> feed lock -> git pull -> news_agent.py --check -> CSV -> feed_lint.py -> commit, push
    |      a Telegram notice when a run fails; no brief of its own
@@ -51,7 +51,7 @@ GitHub Actions, after every push that changes the CSV: .github/workflows/unifi-l
 |---|---|---|---|
 | `syslog_receiver.py` | always, restarted by launchd if it dies | UDP 5514, the gateway's datagrams only (`--source`, by default the default route's gateway) | `syslog/spark-<day>.log`, one line per entry; its log names the source it receives from and the ones it drops |
 | `daily_check.sh` | 07:30 daily (a run missed while asleep happens on wake) | capture of the last 2 days, `syslog/checked.json`, `syslog/allow.txt`, the lookup key from the Keychain | the feed, `syslog/checked.json`, `syslog/.feed-lock` (taken after the retention step, given back right after the push), `~/Library/Logs/spark-ioc-feed/daily-check.log`, a notification, and as its last step the morning brief |
-| `news_check.sh` | 06:30 daily | the Anthropic key from the Keychain (through `news_agent.py`), then the feed and the lookup key | `syslog/news-<day>.txt`, the feed, `syslog/news-checked.json`, `syslog/.feed-lock` (taken after the model call, given back right after the push), `~/Library/Logs/spark-ioc-feed/news-check.log`, a Telegram notice on failure |
+| `news_check.sh` | Sundays 06:30 (daily until 2026-11-30, D15) | the Anthropic key from the Keychain (through `news_agent.py`), then the feed and the lookup key | `syslog/news-<day>.txt`, the feed, `syslog/news-checked.json`, `syslog/.feed-lock` (taken after the model call, given back right after the push), `~/Library/Logs/spark-ioc-feed/news-check.log`, a Telegram notice on failure |
 | `news_agent.py` | from the news job or by hand | the Anthropic API (Opus 5.5 with web search and web fetch), the feed, `syslog/checked.json` and `syslog/news-checked.json` (read), `syslog/allow.txt`; with `--check`, the reputation service | the candidates file (the `vt_check.py -f` format), one `news usage:` line; with `--check`, the rows the service confirms and every verdict in `syslog/news-checked.json` (never the daily check's cache) |
 | `syslog_retention.py` | first step of the daily job | capture file names (the date in them) | `.log` → `.log.gz` after 7 days; removes both after 180 |
 | `spark_logs.py` | from the daily job or by hand | capture files, plain or `.gz` | feed rows (through `vt_check.run`) |
@@ -68,7 +68,7 @@ GitHub Actions, after every push that changes the CSV: .github/workflows/unifi-l
 | `telegram_bot.py` | always, restarted by launchd | Telegram updates, today's capture, the feed, the Keychain | the feed (rows and one commit per addition), `syslog/telegram-offset.json`, `~/Library/Logs/spark-ioc-feed/telegram-bot.log`, messages |
 | `capture_watcher.py` | a thread of the bot | today's capture, the feed | alerts (handed to the bot), `syslog/watcher-offset.json` (its place in the capture) |
 | `launchd/com.spark-ioc-feed.telegram.plist` | installed in `~/Library/LaunchAgents/`; `RunAtLoad` and `KeepAlive` | nothing | the bot's log |
-| `launchd/com.spark-ioc-feed.news.plist` | installed in `~/Library/LaunchAgents/`; 06:30 | nothing | the news job's log |
+| `launchd/com.spark-ioc-feed.news.plist` | installed in `~/Library/LaunchAgents/`; Sundays 06:30 | nothing | the news job's log |
 
 All four LaunchAgents run the Command Line Tools `Python.app` binary as their program (see
 decision D1), with logs in `~/Library/Logs/spark-ioc-feed/`. `daily_check.sh` and
@@ -616,7 +616,8 @@ Decision, approved by the owner the same morning:
   follows counts its rows. `DRY_RUN=1` runs `vt_check.py --dry-run` and commits nothing;
   `MAX_CANDIDATES` overrides the 40. Without an `ANTHROPIC_API_KEY` in the Keychain the job
   says so and ends.
-- `launchd/com.spark-ioc-feed.news.plist` runs it at 06:30 through the Command Line Tools
+- `launchd/com.spark-ioc-feed.news.plist` runs it at 06:30 (on Sundays only since 2026-11-30,
+  D15) through the Command Line Tools
   `Python.app` (D1), log `~/Library/Logs/spark-ioc-feed/news-check.log`. Forty lookups at
   fifteen seconds end by about 06:50; the 07:30 check waits up to twenty minutes for the lock
   in any case.
@@ -1079,6 +1080,28 @@ tuning under open item 4, on evidence that it happens.
 lookup), reviewed once (eight findings, seven fixed, the known limit above recorded), and
 merged the same day; the bot restarted on the new `vt_check`.
 
+### D15. The news check runs weekly, on Sundays (requested and decided 2026-11-30)
+
+**Request.** The owner asked for the news check (D7) once a week instead of every morning.
+
+**Decision.** `launchd/com.spark-ioc-feed.news.plist` gains `Weekday` 0: the job runs on
+Sundays at 06:30 and on no other day. The code is
+unchanged: the agent already asks for the reporting of the last seven days (`REPORT_DAYS`) and
+drops older reports, so one run a week still covers the whole week. The three-day re-lookup
+window (`RECENT_DAYS`) and the cap of 40 lookups a run (`MAX_CANDIDATES`) stay as they are.
+
+**Cost and trade-off.** The Claude call averaged $1.32 a run over its first six runs (the cost
+review of 2026-11-04), about $40 a month daily; weekly is about $6. A week's reporting now gets
+one run's 40 lookups where daily runs gave it up to 280, so in a busy week the candidates past
+the cap (kept newest report first) are left out. Raising the cap for the one weekly run belongs
+to the tuning under open item 4, on evidence in the `news usage` and `dropped` lines that the
+cap is hit; up to 100 fits the day's 500 beside the daily check's 400, at the cost of that
+Sunday's 60 for the bot. A run missed while the Mac is off is skipped as before, which now
+leaves two weeks between runs; `launchctl start com.spark-ioc-feed.news` makes it up by hand.
+
+**Outcome.** Built 2026-11-30 in a worktree, test-first (the plist test now asks for
+`Weekday` 0); the installed LaunchAgent is replaced and reloaded after the merge.
+
 ## 5. Operating it
 
 - Is the system up? Send `/status` to the bot first: five lines, the receiver, the last daily
@@ -1145,3 +1168,5 @@ merged the same day; the bot restarted on the new `vt_check`.
 9. Done 2026-11-02: a lookup the reputation service does not answer is an `unreachable` result
    tried once more, three in a row end the run like a quota stop, and no program crashes on it
    (D14). The 2026-10-31 daily check had died on a socket timeout.
+10. Done 2026-11-30: the news check runs once a week, on Sundays at 06:30, for about a sixth
+    of the daily cost; its 40-lookup cap per run is part of item 4's tuning (D15).

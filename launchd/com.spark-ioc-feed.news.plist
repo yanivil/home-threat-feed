@@ -2,9 +2,10 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-    <!-- Runs news_check.sh every morning at 06:30 local time: asks Claude for the indicators the
-         week's public security reporting names, looks the home-relevant ones up on VirusTotal,
-         commits and pushes spark-ioc-feed.csv when rows were added (design D7). Both keys must be
+    <!-- Runs news_check.sh every Sunday at 06:30 local time (Weekday 0; weekly since 2026-11-30,
+         design D15): asks Claude for the indicators the week's public security reporting names,
+         looks the home-relevant ones up on VirusTotal, commits and pushes spark-ioc-feed.csv when
+         rows were added (design D7). Both keys must be
          in the login Keychain first, ANTHROPIC_API_KEY and VT_API_KEY (README, "News agent"), and
          the first run should be a dry one by hand: DRY_RUN=1 bash news_check.sh.
          Forty lookups end by about 06:50; the 07:30 daily check waits for the feed lock if not.
@@ -31,6 +32,8 @@
     <string>/Volumes/eDisk_2TB/Projects/Personal Security Agent/spark-ioc-feed</string>
     <key>StartCalendarInterval</key>
     <dict>
+        <key>Weekday</key>
+        <integer>0</integer>
         <key>Hour</key>
         <integer>6</integer>
         <key>Minute</key>
