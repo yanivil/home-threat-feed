@@ -437,7 +437,8 @@ def main(argv=None):
     report = check(found, args.feed, args.dir / CACHE_NAME, vt_check.make_fetch(key), today=today,
                    max_lookups=args.max_lookups, recheck_days=args.recheck_days, allow=allow, **thresholds,
                    delay=args.delay, out=say)
-    say(f"Added to the feed: {len(report['added'])}  clean: {report['clean']}  unknown to the service: {report['not_found']}"
+    outbound_added = sum(1 for hit in report["outbound_hits"] if hit[-1])
+    say(f"Added to the feed: {len(report['added']) + outbound_added}  clean: {report['clean']}  unknown to the service: {report['not_found']}"
         f"  left for another day: {len(report['skipped'])}"
         + (f"  did not answer: {report['unreachable']}" if report["unreachable"] else ""))
     for indicator, ratio, devices, family, added in report["outbound_hits"]:

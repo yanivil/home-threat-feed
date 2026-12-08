@@ -713,6 +713,16 @@ class CommandLineTest(unittest.TestCase):
         self.assertTrue(hits[0].endswith("reached by 192.168.1.100, 192.168.1.101  added"), hits[0])
         self.assertTrue(hits[1].endswith("reached by 192.168.1.102  reported"), hits[1])
 
+    def test_the_summary_counts_inbound_adds_and_added_outbound_hits(self):
+        report = dict(self.hits_report(self.HITS), added=["185.1.2.1"])
+        with tempfile.TemporaryDirectory() as tmp, patch.object(spark_logs, "check", return_value=report), \
+                patch.dict(os.environ, cli_env("k"), clear=True), patch("builtins.print") as printed:
+            Path(tmp, "feed.csv").write_text(HEADER)
+            spark_logs.main(["--dir", tmp, "--check", "--today", TODAY, "--feed", str(Path(tmp, "feed.csv"))])
+
+        lines = [c.args[0] for c in printed.call_args_list if c.args]
+        self.assertTrue(any(line.startswith("Added to the feed: 2  clean: 0") for line in lines), lines)
+
     def test_main_records_each_hit_in_alerts_jsonl(self):
         with tempfile.TemporaryDirectory() as tmp:
             self.main_with(tmp, self.HITS)
