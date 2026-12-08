@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <!-- Runs weekly_report.py with the send flag every Sunday at 09:30 local time (Weekday 0; design D16):
+         builds the week's report of what the gateway dropped and what got through, from the
+         captured logs, and sends it to the Telegram chat as one message. The bot token and chat
+         id must be in the login Keychain first (README, "Telegram bot").
+         A run missed while the Mac slept happens on wake; one missed while it was off is skipped:
+         make it up with `launchctl start com.spark-ioc-feed.weekly`.
+         The script is started through the Python.app binary rather than a shell: with the
+         repository on an external disk, macOS judges every file access of a launchd job by the
+         job's top process, and Python.app is the one program that can hold Full Disk Access
+         (see the syslog plist). weekly_report.py is plain Python, so it runs directly under it.
+         Install: edit the two paths below if the repository lives elsewhere, then
+           cp launchd/com.spark-ioc-feed.weekly.plist ~/Library/LaunchAgents/
+           launchctl load ~/Library/LaunchAgents/com.spark-ioc-feed.weekly.plist
+         Run now: launchctl start com.spark-ioc-feed.weekly
+         Log:     /Users/home-server/Library/Logs/spark-ioc-feed/weekly-report.log
+         Stop:    launchctl unload ~/Library/LaunchAgents/com.spark-ioc-feed.weekly.plist -->
+    <key>Label</key>
+    <string>com.spark-ioc-feed.weekly</string>
+    <key>ProgramArguments</key>
+    <array>
+        <string>/Library/Developer/CommandLineTools/Library/Frameworks/Python3.framework/Versions/Current/Resources/Python.app/Contents/MacOS/Python</string>
+        <string>/Volumes/eDisk_2TB/Projects/Personal Security Agent/spark-ioc-feed/weekly_report.py</string>
+        <string>--send</string>
+    </array>
+    <key>WorkingDirectory</key>
+    <string>/Volumes/eDisk_2TB/Projects/Personal Security Agent/spark-ioc-feed</string>
+    <key>StartCalendarInterval</key>
+    <dict>
+        <key>Weekday</key>
+        <integer>0</integer>
+        <key>Hour</key>
+        <integer>9</integer>
+        <key>Minute</key>
+        <integer>30</integer>
+    </dict>
+    <key>StandardOutPath</key>
+    <string>/Users/home-server/Library/Logs/spark-ioc-feed/weekly-report.log</string>
+    <key>StandardErrorPath</key>
+    <string>/Users/home-server/Library/Logs/spark-ioc-feed/weekly-report.log</string>
+</dict>
+</plist>

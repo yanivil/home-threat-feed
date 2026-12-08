@@ -553,5 +553,25 @@ class MainTests(unittest.TestCase):
         self.assertIn("No capture for", out)
 
 
+class PlistTest(unittest.TestCase):
+    def test_runs_the_report_on_sundays_at_0930_under_python_app_and_logs_under_library(self):
+        import plistlib
+        path = Path(__file__).resolve().parent.parent / "launchd" / "com.spark-ioc-feed.weekly.plist"
+        plist = plistlib.loads(path.read_bytes())
+        program, script, flag = plist["ProgramArguments"]
+
+        self.assertEqual(plist["Label"], "com.spark-ioc-feed.weekly")
+        # Python.app is the one program macOS lets read the external disk from launchd; it runs
+        # the script directly, so no bash is involved.
+        self.assertTrue(program.endswith("/Python.app/Contents/MacOS/Python"), program)
+        self.assertEqual(script, plist["WorkingDirectory"] + "/weekly_report.py")
+        self.assertEqual(flag, "--send")
+        self.assertEqual(plist["StartCalendarInterval"], {"Weekday": 0, "Hour": 9, "Minute": 30})
+        log = plist["StandardOutPath"]
+        self.assertTrue(log.endswith("/Library/Logs/spark-ioc-feed/weekly-report.log"), log)
+        self.assertEqual(plist["StandardErrorPath"], log)
+        self.assertNotIn("RunAtLoad", plist, "a weekly job must not fire on every login")
+
+
 if __name__ == "__main__":
     unittest.main()
