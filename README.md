@@ -202,7 +202,7 @@ that stream into checked indicators:
    Servers → Syslog Servers → Configure: UDP, the Mac's LAN address, port 5514, Security logs.
    The Spark forwards its system logs over the same stream too (`rsyslogd: …`, `root: …`,
    `lua: [AUDIT] …`); they stay in the capture, and every reader below sets them apart (the
-   brief counts them as `System log: N lines`) and never takes them for traffic. Give that Mac a
+   alerts and the weekly report ignore them) and never takes them for traffic. Give that Mac a
    DHCP reservation (Users and Objects → Network Objects → Single IP → "Reserve IP address in
    DHCP service for MAC"). `launchd/com.spark-ioc-feed.syslog.plist` keeps the receiver
    running across reboots; the install steps are in its comment. The capture grows by a few
@@ -510,17 +510,17 @@ message, and it starts with its verdict:
   and nothing stopped it; or Threat Prevention detected something on traffic with a public
   address and let it pass (Action `detect`):
   ```
-  13:05:17 — 192.168.1.50 reached c2.example.net (MuddyWater - confirmed 2026-10-01) — accept; 1× today
+  Got through: 13:05:17 — 192.168.1.50 reached c2.example.net (MuddyWater - confirmed 2026-10-01) — accept; 1× today
   ```
   That is the time, the device, the feed member with its row's COMMENT, what the gateway did
   with the connection, and how many times that device has reached that indicator today.
 - **`Blocked, check this device:`** a LAN device called a known-bad host and the gateway
   stopped the call, so the block worked but the device may be infected. Either a feed member
-  (`... tried to reach c2.example.net (...) — drop; 1× today`), or a Threat Prevention block
+  (`Blocked, check this device: 13:05:17 — 192.168.1.50 tried to reach c2.example.net (...) — drop; 1× today`), or a Threat Prevention block
   (`prevent`, `drop`, `reject` or `block`) by the Anti-Bot, Anti-Virus, Anti-Malware or Threat
   Emulation blade of a connection from a LAN address to a public one:
   ```
-  10:02:11 — Threat Prevention: Anti-Bot Trojan.Win32.Agent.C2 from 192.168.1.50 to 203.0.113.70 — prevent
+  Blocked, check this device: 10:02:11 — Threat Prevention: Anti-Bot Trojan.Win32.Agent.C2 from 192.168.1.50 to 203.0.113.70 — prevent
   ```
 
 Everything else the gateway blocked is not an alert: blocked probes of the WAN, and a protocol
