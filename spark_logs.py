@@ -6,9 +6,11 @@
     python3 spark_logs.py --days 3 --check --max-lookups 300
 
 Reads syslog/spark-YYYY-MM-DD.log (written by syslog_receiver.py) and pulls out:
-  outbound - names or addresses LAN devices connected to; hits are only REPORTED,
-             with the devices that talked to them, because an outbound hit means
-             "look at that device", not just "block the address"
+  outbound - names or addresses LAN devices connected to; a hit flagged by OUTBOUND_ADD_MIN or
+             more engines is ADDED to the feed too (unless the host is one the system needs or a
+             shared platform), the rest are only REPORTED; either way the hit names the devices
+             that talked to it, because an outbound hit means "look at that device", not just
+             "block the address"
   inbound  - public addresses that probed the WAN; the ones VirusTotal flags are
              ADDED to the feed (they are attacker-side, blocking them costs nothing)
 Lookups go first to at most --max-inbound sources that probed --min-inbound-hits times,
@@ -17,6 +19,7 @@ outbound names (the hunting signal; hosts under ALLOWED_SUFFIXES and syslog/allo
 skipped), where FAMILY_HOSTS or more hosts under one apex are looked up once, as the apex.
 Indicators already in the feed, or checked within --recheck-days (syslog/checked.json),
 are skipped, and --max-lookups caps a run so it fits the free API's daily quota.
+Every outbound hit, added or reported, is also recorded in syslog/alerts.jsonl (ALERTS_NAME).
 """
 
 import argparse
@@ -27,7 +30,7 @@ import re
 import sys
 import time
 from collections import Counter
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -41,6 +44,8 @@ PAIR_RE = re.compile(r'(?:^|\s)(?P<key>[A-Za-z][A-Za-z0-9_ .-]*?)="(?P<value>[^"
 SYSTEM_RE = re.compile(r'(?P<tag>[^\s:="]+): (?P<text>.*)', re.DOTALL)
 NAME_KEYS = ("resource", "destination_domain_name", "tls_server_host_name", "sni")
 RATIO_RE = re.compile(r"(\d+)/(\d+) malicious")
+OUTBOUND_ADD_MIN = 5  # engines that must flag an outbound destination for it to join the feed
+ALERTS_NAME = "alerts.jsonl"  # private record of every hit, read by the weekly report
 ALLOW_NAME = "allow.txt"
 # The Spark's Threat Prevention blades, as they name themselves in ProductName.
 TP_BLADES = ("Anti Malware", "Anti-Bot", "IPS", "SmartDefense", "Threat Emulation", "Anti Virus")
@@ -290,10 +295,20 @@ def load_cache(path):
     return json.loads(path.read_text()) if path.exists() else {}
 
 
+def append_alert(directory, record):
+    """Append one JSON line to the alerts record in `directory`. OSError propagates; callers decide."""
+    with (Path(directory) / ALERTS_NAME).open("a") as f:
+        f.write(json.dumps(record, sort_keys=True) + "\n")
+
+
 def check(found, feed_path, cache_path, fetch, *, today=None, max_lookups=None, min_malicious=None,
           recheck_days=30, allow=ALLOWED_SUFFIXES, min_ip_hits=3, min_inbound_hits=5, max_inbound=20, max_ips=40,
           delay=vt_check.FREE_API_DELAY, sleep=time.sleep, out=print):
-    """Look the selected indicators up, inbound first: add flagged inbound sources, report flagged destinations."""
+    """Look the selected indicators up, inbound first: add flagged inbound sources; flagged destinations are
+    reported, and those flagged by OUTBOUND_ADD_MIN or more engines (and safe for the feed) added too.
+
+    report["outbound_hits"] holds (indicator, ratio, devices, hosts, added) per flagged destination."""
+    import feed_lint  # feed_lint imports this module
     today = today or date.today().isoformat()
     cache = load_cache(cache_path)
     in_feed = feed_members(Path(feed_path).read_text())
@@ -331,7 +346,14 @@ def check(found, feed_path, cache_path, fetch, *, today=None, max_lookups=None, 
         elif r.status == "would-add":
             hosts = members(names, r.indicator)
             devices = sorted({d for h in hosts for d in found["outbound"][h]["devices"]})
-            report["outbound_hits"].append((r.indicator, r.detail.split(" -> ")[0], devices, hosts))
+            ratio_text, _, row = r.detail.partition(" -> ")
+            fields = row.split(",")
+            added = (int(RATIO_RE.search(ratio_text).group(1)) >= OUTBOUND_ADD_MIN
+                     and r.indicator not in vt_check.SHARED_PLATFORMS
+                     and feed_lint.never_block_problem(fields[1], fields[2]) is None)
+            if added:
+                vt_check.append_row(feed_path, row)
+            report["outbound_hits"].append((r.indicator, ratio_text, devices, hosts, added))
         elif r.status == "clean":
             report["clean"] += 1
         elif r.status == "quota":
@@ -418,10 +440,17 @@ def main(argv=None):
     say(f"Added to the feed: {len(report['added'])}  clean: {report['clean']}  unknown to the service: {report['not_found']}"
         f"  left for another day: {len(report['skipped'])}"
         + (f"  did not answer: {report['unreachable']}" if report["unreachable"] else ""))
-    for indicator, ratio, devices, family in report["outbound_hits"]:
-        say(f"OUTBOUND HIT  {indicator}  ({ratio})  reached by {', '.join(devices)}  <- check these devices")
+    for indicator, ratio, devices, family, added in report["outbound_hits"]:
+        say(f"OUTBOUND HIT  {indicator}  ({ratio})  reached by {', '.join(devices)}  {'added' if added else 'reported'}")
         if len(family) > 1:
             say(f"  the family's hosts: {', '.join(family)}")
+        record = {"time": datetime.now().isoformat(timespec="seconds"), "source": "daily",
+                  "kind": "added" if added else "reported", "device": ", ".join(devices), "indicator": indicator,
+                  "action": "", "engines": int(RATIO_RE.search(ratio).group(1))}
+        try:
+            append_alert(args.dir, record)
+        except OSError as e:
+            say(f"warning: could not record the hit in {args.dir / ALERTS_NAME}: {e}")
     if report["quota"]:
         say("Lookup quota reached; rerun tomorrow for the rest.")
         return 1

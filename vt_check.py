@@ -277,6 +277,14 @@ def stop_reason(results):
     return None
 
 
+def append_row(feed_path, row):
+    """Append one feed row, first adding the newline a file without a final one is missing."""
+    feed_path = Path(feed_path)
+    text = feed_path.read_text()
+    with feed_path.open("a", newline="\n") as f:
+        f.write(("\n" if text and not text.endswith("\n") else "") + row + "\n")
+
+
 def run(indicators, feed_path, fetch, *, min_malicious=None, dry_run=False,
         delay=FREE_API_DELAY, sleep=time.sleep, today=None, out=print):
     """Look up each indicator and append rows for the malicious ones to the feed.
@@ -290,7 +298,6 @@ def run(indicators, feed_path, fetch, *, min_malicious=None, dry_run=False,
     feed_path = Path(feed_path)
     text = feed_path.read_text()
     in_feed = feed_members(text)
-    needs_newline = bool(text) and not text.endswith("\n")
     checked = set()
     results = []
     stopped = False
@@ -336,9 +343,7 @@ def run(indicators, feed_path, fetch, *, min_malicious=None, dry_run=False,
         if dry_run:
             record(raw, "would-add", f"{ratio} -> {row}")
             continue
-        with feed_path.open("a", newline="\n") as f:
-            f.write(("\n" if needs_newline else "") + row + "\n")
-        needs_newline = False
+        append_row(feed_path, row)
         in_feed.add(value)
         record(raw, "added", ratio)
 
@@ -355,7 +360,6 @@ def add_trusted(indicators, feed_path, *, today=None, out=print):
     feed_path = Path(feed_path)
     text = feed_path.read_text()
     in_feed = feed_members(text)
-    needs_newline = bool(text) and not text.endswith("\n")
     added_now = set()
     results = []
     for item in indicators:
@@ -378,9 +382,7 @@ def add_trusted(indicators, feed_path, *, today=None, out=print):
                 if label:
                     comment = f"{label} - {comment}"
                 row = ",".join([name, value, ioc_type, "high", "high", product, comment])
-                with feed_path.open("a", newline="\n") as f:
-                    f.write(("\n" if needs_newline else "") + row + "\n")
-                needs_newline = False
+                append_row(feed_path, row)
                 added_now.add(key)
                 status, detail = "added", ioc_type
         results.append(Result(raw, status, detail))

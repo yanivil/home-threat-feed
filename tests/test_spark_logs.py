@@ -388,7 +388,7 @@ class CheckTest(unittest.TestCase):
         return spark_logs.check(found, self.feed, self.cache, kwargs.pop("fake"), today=TODAY,
                                 sleep=lambda s: None, out=lambda *a: None, **kwargs)
 
-    def test_inbound_hits_are_added_and_outbound_hits_only_reported(self):
+    def test_inbound_hits_are_added_and_a_strong_outbound_hit_joins_them(self):
         fake = FakeVT({
             "/ip_addresses/31.14.32.6": vt_object("ip_address", "31.14.32.6", malicious=10),
             "/ip_addresses/185.1.2.9": vt_object("ip_address", "185.1.2.9", malicious=1),
@@ -402,16 +402,69 @@ class CheckTest(unittest.TestCase):
         report = self.check(found, fake=fake)
 
         rows = self.feed.read_text().splitlines()[1:]
-        self.assertEqual(len(rows), 1)
+        self.assertEqual(len(rows), 2)
         self.assertTrue(rows[0].startswith("confirmed-ip-"))
         self.assertIn(",31.14.32.6,IP,high,high,AB,Inbound probe of WAN - Spark syslog 2026-10-20 - "
                       "seen in Spark logs 2026-10-20 - confirmed 2026-10-20", rows[0])
         self.assertEqual(report["added"], ["31.14.32.6"])
-        self.assertEqual(report["outbound_hits"], [("evil.example", "Domain 9/89 malicious", ["192.168.1.101"], ["evil.example"])])
+        self.assertEqual(report["outbound_hits"],
+                         [("evil.example", "Domain 9/89 malicious", ["192.168.1.101"], ["evil.example"], True)])
         cache = json.loads(self.cache.read_text())
         self.assertEqual(cache["185.1.2.9"], {"checked": TODAY, "malicious": 1, "total": 81})
         self.assertEqual(cache["evil.example"]["malicious"], 9)
-        self.assertNotIn("evil.example", self.feed.read_text())
+        self.assertIn(",evil.example,Domain,", rows[1])
+        self.assertNotIn("c2.example.net", self.feed.read_text())
+
+    def test_an_outbound_hit_at_five_engines_is_added_with_the_outbound_label(self):
+        import feed_lint
+        fake = FakeVT({
+            "/domains/five.example": vt_object("domain", "five.example", malicious=5),
+            "/ip_addresses/185.1.2.20": vt_object("ip_address", "185.1.2.20", malicious=6),
+        })
+        found = {"inbound": {},
+                 "outbound": {"five.example": {"count": 1, "devices": ["10.0.0.1"]},
+                              "185.1.2.20": {"count": 3, "devices": ["10.0.0.2"]}}}
+
+        report = self.check(found, fake=fake)
+
+        rows = self.feed.read_text().splitlines()[1:]
+        self.assertEqual(len(rows), 2)
+        for row in rows:
+            self.assertEqual(row.split(",")[-1], f"Outbound destination - Spark syslog {TODAY} - confirmed {TODAY}")
+        self.assertEqual({r.split(",")[1] for r in rows}, {"five.example", "185.1.2.20"})
+        self.assertEqual([hit[-1] for hit in report["outbound_hits"]], [True, True])
+        self.assertEqual(feed_lint.problems(self.feed.read_text()), [])
+
+    def test_an_outbound_hit_at_three_or_four_engines_is_reported_only(self):
+        fake = FakeVT({"/domains/four.example": vt_object("domain", "four.example", malicious=4)})
+        found = {"inbound": {}, "outbound": {"four.example": {"count": 1, "devices": ["10.0.0.1"]}}}
+
+        report = self.check(found, fake=fake)
+
+        self.assertEqual(self.feed.read_text(), HEADER)
+        self.assertEqual(len(report["outbound_hits"]), 1)
+        self.assertFalse(report["outbound_hits"][0][-1])
+
+    def test_a_strong_hit_on_a_never_block_host_is_reported_not_added(self):
+        import feed_lint
+        fake = FakeVT({"/domains/api.telegram.org": vt_object("domain", "api.telegram.org", malicious=9)})
+        found = {"inbound": {}, "outbound": {"api.telegram.org": {"count": 1, "devices": ["10.0.0.1"]}}}
+
+        report = self.check(found, fake=fake, allow=frozenset())
+
+        self.assertEqual(fake.calls, ["/domains/api.telegram.org"], "the lookup did happen")
+        self.assertEqual(self.feed.read_text(), HEADER)
+        self.assertFalse(report["outbound_hits"][0][-1])
+        self.assertEqual(feed_lint.problems(self.feed.read_text()), [])
+
+    def test_a_strong_hit_on_a_shared_platform_is_reported_not_added(self):
+        fake = FakeVT({"/domains/netlify.app": vt_object("domain", "netlify.app", malicious=9)})
+        found = {"inbound": {}, "outbound": {"netlify.app": {"count": 1, "devices": ["10.0.0.1"]}}}
+
+        report = self.check(found, fake=fake, allow=frozenset())
+
+        self.assertEqual(self.feed.read_text(), HEADER)
+        self.assertFalse(report["outbound_hits"][0][-1])
 
     def test_inbound_sources_already_in_the_feed_are_stamped_as_seen_without_a_lookup(self):
         self.feed.write_text(HEADER + "confirmed-ip-1,31.14.32.6,IP,high,high,AB,confirmed 2026-09-01\n")
@@ -459,7 +512,7 @@ class CheckTest(unittest.TestCase):
 
         self.assertEqual(fake.calls, ["/domains/cdn.example"], "one lookup for the family")
         self.assertEqual(report["outbound_hits"], [("cdn.example", "Domain 9/89 malicious", ["10.0.0.1", "10.0.0.2"],
-                                                    ["a.cdn.example", "b.cdn.example", "c.cdn.example"])])
+                                                    ["a.cdn.example", "b.cdn.example", "c.cdn.example"], True)])
         self.assertEqual(json.loads(self.cache.read_text())["cdn.example"]["malicious"], 9)
 
     def test_one_off_inbound_sources_and_single_contact_addresses_are_never_looked_up(self):
@@ -637,17 +690,66 @@ class CommandLineTest(unittest.TestCase):
                       lines)
         self.assertIn("The reputation service did not answer; rerun tomorrow for the rest.", lines)
 
+    def hits_report(self, hits):
+        return {"added": [], "clean": 0, "not_found": 0, "skipped": [], "quota": False, "unreachable": 0,
+                "down": False, "outbound_hits": hits}
+
+    HITS = [("cdn.example", "Domain 9/89 malicious", ["192.168.1.100", "192.168.1.101"], ["cdn.example"], True),
+            ("evil.example", "Domain 4/89 malicious", ["192.168.1.102"], ["evil.example"], False)]
+
+    def main_with(self, tmp, hits):
+        with patch.object(spark_logs, "check", return_value=self.hits_report(hits)), \
+                patch.dict(os.environ, cli_env("k"), clear=True), patch("builtins.print") as printed:
+            Path(tmp, "feed.csv").write_text(HEADER)
+            spark_logs.main(["--dir", tmp, "--check", "--today", TODAY, "--feed", str(Path(tmp, "feed.csv"))])
+        return [c.args[0] for c in printed.call_args_list if c.args]
+
+    def test_main_prints_added_or_reported_on_each_hit_line(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            lines = self.main_with(tmp, self.HITS)
+
+        hits = [line for line in lines if line.startswith("OUTBOUND HIT")]
+        self.assertEqual(len(hits), 2)
+        self.assertTrue(hits[0].endswith("reached by 192.168.1.100, 192.168.1.101  added"), hits[0])
+        self.assertTrue(hits[1].endswith("reached by 192.168.1.102  reported"), hits[1])
+
+    def test_main_records_each_hit_in_alerts_jsonl(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            self.main_with(tmp, self.HITS)
+            records = [json.loads(line) for line in Path(tmp, "alerts.jsonl").read_text().splitlines()]
+
+        self.assertEqual([(r["source"], r["kind"], r["indicator"], r["engines"], r["action"]) for r in records],
+                         [("daily", "added", "cdn.example", 9, ""), ("daily", "reported", "evil.example", 4, "")])
+        self.assertEqual(records[0]["device"], "192.168.1.100, 192.168.1.101")
+        self.assertRegex(records[0]["time"], r"^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d$")
+
+    def test_main_carries_on_when_the_alerts_file_cannot_be_written(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(spark_logs, "append_alert", side_effect=OSError("disk full")):
+            lines = self.main_with(tmp, self.HITS)
+
+        warnings = [line for line in lines if line.startswith("warning: could not record the hit in ")]
+        self.assertEqual(len(warnings), 2)
+        self.assertTrue(warnings[0].endswith(": disk full"))
+
+    def test_append_alert_appends_one_json_line_each(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            spark_logs.append_alert(tmp, {"b": 1, "a": "x"})
+            spark_logs.append_alert(tmp, {"a": "y"})
+            text = Path(tmp, spark_logs.ALERTS_NAME).read_text()
+
+        self.assertEqual(text, '{"a": "x", "b": 1}\n{"a": "y"}\n')
+
     def test_a_family_hit_lists_the_hosts_behind_the_apex(self):
         done = {"added": [], "clean": 0, "not_found": 0, "skipped": [], "quota": False, "unreachable": 0, "down": False,
-                "outbound_hits": [("cdn.example", "Domain 9/89 malicious", ["192.168.1.100"], ["a.cdn.example", "b.cdn.example", "c.cdn.example"]),
-                                  ("evil.example", "Domain 9/89 malicious", ["192.168.1.101"], ["evil.example"])]}
+                "outbound_hits": [("cdn.example", "Domain 9/89 malicious", ["192.168.1.100"], ["a.cdn.example", "b.cdn.example", "c.cdn.example"], True),
+                                  ("evil.example", "Domain 9/89 malicious", ["192.168.1.101"], ["evil.example"], False)]}
         with tempfile.TemporaryDirectory() as tmp, patch.object(spark_logs, "check", return_value=done), \
                 patch.dict(os.environ, cli_env("k"), clear=True), patch("builtins.print") as printed:
             Path(tmp, "feed.csv").write_text(HEADER)
             spark_logs.main(["--dir", tmp, "--check", "--today", TODAY, "--feed", str(Path(tmp, "feed.csv"))])
 
         lines = [c.args[0] for c in printed.call_args_list if c.args]
-        hit = lines.index("OUTBOUND HIT  cdn.example  (Domain 9/89 malicious)  reached by 192.168.1.100  <- check these devices")
+        hit = lines.index("OUTBOUND HIT  cdn.example  (Domain 9/89 malicious)  reached by 192.168.1.100  added")
         self.assertEqual(lines[hit + 1], "  the family's hosts: a.cdn.example, b.cdn.example, c.cdn.example")
         self.assertTrue(lines[hit + 2].startswith("OUTBOUND HIT  evil.example"), "a lone host gets no hosts line")
 

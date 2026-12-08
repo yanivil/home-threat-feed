@@ -544,6 +544,18 @@ class RunTest(unittest.TestCase):
         self.assertTrue(lines[2].startswith("confirmed-domain-e3daa29865,evil.com,"))
 
 
+class AppendRowTest(unittest.TestCase):
+    def test_append_row_adds_the_missing_final_newline_first(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            feed = Path(tmp, "feed.csv")
+            feed.write_text(HEADER + "a,1.1.1.1")
+
+            vt_check.append_row(feed, "b,2.2.2.2")
+            vt_check.append_row(feed, "c,3.3.3.3")
+
+            self.assertEqual(feed.read_text(), HEADER + "a,1.1.1.1\nb,2.2.2.2\nc,3.3.3.3\n")
+
+
 class RecheckTest(unittest.TestCase):
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
