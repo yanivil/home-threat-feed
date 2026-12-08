@@ -1375,6 +1375,7 @@ second. One whois connection a week. No reputation lookups beyond today's.
    (D14). The 2026-10-31 daily check had died on a socket timeout.
 10. Done 2026-11-30: the news check runs once a week, on Sundays at 06:30, for about a sixth
     of the daily cost; its 40-lookup cap per run is part of item 4's tuning (D15).
-11. Designed 2026-12-08, awaiting the owner's approval: live alerts only for what got through,
+11. Designed and approved by the owner 2026-12-08: live alerts only for what got through,
     outbound hits at 5+ engines added to the feed, the morning brief only when needed, and a
-    weekly report of every inbound attempt on Sundays (D16).
+    weekly report of every inbound attempt on Sundays (D16). The build plan is
+    `docs/superpowers/plans/2026-12-08-d16-alerts-weekly.md`; not built yet.
