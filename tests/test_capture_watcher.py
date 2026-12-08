@@ -408,6 +408,8 @@ class WatcherTest(unittest.TestCase):
         [alert] = self.watcher.release()
 
         self.assertEqual(alert.verdict, "blocked")
+        self.assertEqual(alert.action, "prevent", "the blocking row's action, not the accept row's")
+        self.assertNotIn("accept", self.watcher.describe(alert))
 
     def test_a_block_row_of_another_device_or_destination_does_not_block_the_held_hit(self):
         self.watcher.scan([OUTBOUND_TO_C2.replace('Action="drop"', 'Action="accept"')])

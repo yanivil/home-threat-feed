@@ -315,11 +315,13 @@ class Watcher:
         """A blocking row from the device of a held hit, to the same destination address, marks that hit
         blocked even if the row names the target differently (the access rule's accept row and the Threat
         Prevention block row of one connection need not both carry the host name) or is no feed match."""
-        if "system" in entry or (attacker_context.clean(entry.get("Action")) or "").strip().lower() not in BLOCKING_ACTIONS:
+        action = (attacker_context.clean(entry.get("Action")) or "").strip()
+        if "system" in entry or action.lower() not in BLOCKING_ACTIONS:
             return
         for held in self.held.values():
             seen = held["alert"].entry
             if entry.get("src") == seen.get("src") and entry.get("dst") == seen.get("dst"):
+                held["alert"] = held["alert"]._replace(action=action, entry=entry)  # as _hold does
                 held["blocked"] = True
 
     def _hold(self, alert, key, late):
