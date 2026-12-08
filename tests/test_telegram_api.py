@@ -57,6 +57,22 @@ class SendMessageTest(unittest.TestCase):
         self.assertTrue(all(len(t) <= 4096 for t in texts))
         self.assertEqual("\n".join(texts), text)
 
+    def test_parse_mode_is_sent_when_given(self):
+        http = FakeHttp(sent(7))
+        telegram_api.Telegram("T", 42, http=http).send_message("<b>x</b>", parse_mode="HTML")
+        self.assertEqual(json.loads(http.calls[0][1])["parse_mode"], "HTML")
+
+    def test_plain_messages_carry_no_parse_mode(self):
+        http = FakeHttp(sent(7))
+        telegram_api.Telegram("T", 42, http=http).send_message("x")
+        self.assertNotIn("parse_mode", json.loads(http.calls[0][1]))
+
+    def test_a_formatted_message_over_the_limit_is_refused_unsent(self):
+        http = FakeHttp(sent(7))
+        with self.assertRaises(telegram_api.TelegramError):
+            telegram_api.Telegram("T", 42, http=http).send_message("x" * 4097, parse_mode="HTML")
+        self.assertEqual(http.calls, [])
+
 
 class ChunksTest(unittest.TestCase):
     def test_long_text_is_split_at_line_boundaries(self):

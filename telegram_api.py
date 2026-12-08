@@ -96,12 +96,23 @@ class Telegram:
             raise TelegramError(f"{method} answered without a result")
         return body["result"]
 
-    def send_message(self, text):
-        """Send `text` as plain text to the owner, in several messages when it is over the limit.
-        Returns the message ids."""
-        return [self.call("sendMessage", {"chat_id": self.chat_id, "text": part,
-                                          "disable_web_page_preview": True})["message_id"]
-                for part in chunks(text)]
+    def send_message(self, text, parse_mode=None):
+        """Send `text` to the owner as plain text, or as markup when `parse_mode` ("HTML") is given,
+        in several messages when it is over the limit. Returns the message ids. A formatted text over
+        the limit is refused before any call: a cut would break its markup. Raises TelegramError."""
+        if parse_mode is None:
+            parts = chunks(text)
+        elif len(text) > MESSAGE_LIMIT:
+            raise TelegramError("message over the limit")
+        else:
+            parts = [text]
+        ids = []
+        for part in parts:
+            data = {"chat_id": self.chat_id, "text": part, "disable_web_page_preview": True}
+            if parse_mode is not None:
+                data["parse_mode"] = parse_mode
+            ids.append(self.call("sendMessage", data)["message_id"])
+        return ids
 
     def send_document(self, filename, data, caption=""):
         """Send the bytes `data` to the owner as the text file `filename`. Returns the message id."""
