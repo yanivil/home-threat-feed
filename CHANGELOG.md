@@ -58,7 +58,8 @@ All notable changes to this feed are recorded here.
   (`Blocked, check this device:`). Every other blocked row, inbound probes and protocol anomalies
   included, no longer alerts; the weekly report counts them. A feed hit is held 60 seconds, so a
   connection that Threat Prevention then blocks is not reported as having got through; a hold cut
-  short by a restart goes out as `Got through`. Design D16.
+  short by a restart goes out at once with the verdict so far (`Got through` unless a block was
+  already seen). Design D16.
 - An outbound hit flagged by 5 or more engines is added to the feed (label `Outbound destination -
   Spark syslog <day>`) instead of only reported; one flagged by fewer is still only reported. The
   run log's line ends `added` or `reported`. Design D16.
