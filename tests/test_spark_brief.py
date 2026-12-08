@@ -13,7 +13,6 @@ import traceback
 import types
 import unittest
 import urllib.error
-from collections import Counter
 from datetime import date, datetime, timedelta
 from pathlib import Path
 from unittest.mock import patch
@@ -22,8 +21,7 @@ import spark_brief
 import spark_logs
 import telegram_api
 import vt_check
-from tests.test_spark_logs import (INBOUND_DROP, INBOUND_PREVENT, OUTBOUND_DOMAIN, OUTBOUND_IP_ONLY, OUTBOUND_URL,
-                                   STATS, SYSTEM_LINES)
+from tests.test_spark_logs import INBOUND_DROP, INBOUND_PREVENT, OUTBOUND_DOMAIN, OUTBOUND_IP_ONLY, OUTBOUND_URL
 from tests.test_vt_check import HEADER, FakeVT, aged, cli_env, vt_error, vt_object
 
 REPO = Path(__file__).resolve().parent.parent
@@ -35,7 +33,7 @@ FEED = HEADER + (f"confirmed-ip-0a1b2c3d4e,{HEAVY},IP,high,high,AB,"
 RUN_LOG = """2026-10-29 07:30:01 Daily check starting: last 2 day(s)
 47.79.34.208: added (IP 11/94 malicious)
 118.69.26.133: clean (IP 1/94 malicious)
-OUTBOUND HIT  c2.example.net  (Domain 9/94 malicious)  reached by 192.168.2.121  <- check these devices
+OUTBOUND HIT  c2.example.net  (Domain 9/94 malicious)  reached by 192.168.2.121  added
 Added to the feed: 1  clean: 1  unknown to the service: 0  left for another day: 0
 """
 
@@ -48,10 +46,6 @@ def drop(src, action="drop"):
 # Threat Prevention row, three accepts.
 CAPTURE = [drop(HEAVY), drop(HEAVY), drop(LIGHT), drop(HEAVY, "reject"), INBOUND_PREVENT,
            OUTBOUND_DOMAIN, OUTBOUND_IP_ONLY, INBOUND_DROP.replace('Action="drop"', 'Action="accept"')]
-
-
-def entries(*lines):
-    return [spark_logs.parse_entry(line) for line in lines]
 
 
 def lookup_errors(count, code="ServiceUnavailable", status=503):
@@ -117,51 +111,6 @@ def write_capture(directory, day, lines, gz=False):
     return path
 
 
-class AttacksTest(unittest.TestCase):
-    def setUp(self):
-        self.feed = spark_logs.feed_members(FEED)
-
-    def test_attacks_count_external_drops_and_rejects_and_rank_sources(self):
-        a = spark_brief.attacks(entries(*CAPTURE), self.feed)
-
-        self.assertEqual((a["dropped"], len(a["sources"])), (4, 2))
-        self.assertEqual(a["top"][0], (HEAVY, 3, True))
-        self.assertEqual(a["top"][1], (LIGHT, 1, False))
-        self.assertEqual(len(a["detections"]), 1)
-        self.assertEqual(a["detections"][0]["ProductName"], "Anti Malware")
-
-    def test_only_drops_and_rejects_from_the_external_zone_are_probes(self):
-        inside = drop(HEAVY).replace('inzone="External"', 'inzone="Internal"')
-
-        a = spark_brief.attacks(entries(inside, drop(HEAVY, "accept"), drop(LIGHT, "reject")), self.feed)
-
-        self.assertEqual((a["dropped"], list(a["sources"])), (1, [LIGHT]))
-
-    def test_statistics_rows_are_neither_probes_nor_detections(self):
-        a = spark_brief.attacks(entries(STATS), self.feed)
-
-        self.assertEqual((a["dropped"], a["sources"], a["detections"], a["top"]), (0, Counter(), [], []))
-
-    def test_system_log_lines_are_counted_apart_and_are_neither_probes_nor_detections(self):
-        a = spark_brief.attacks(entries(*SYSTEM_LINES, drop(HEAVY)), self.feed)
-
-        self.assertEqual((a["dropped"], list(a["sources"]), a["detections"], a["system"]), (1, [HEAVY], [], 6))
-
-    def test_the_top_list_is_the_ten_busiest_sources(self):
-        lines = [drop(f"198.51.100.{n}") for n in range(1, 13) for _ in range(n)]
-
-        a = spark_brief.attacks(entries(*lines), self.feed)
-
-        self.assertEqual((a["dropped"], len(a["sources"]), len(a["top"])), (78, 12, 10))
-        self.assertEqual([ip for ip, _, _ in a["top"]], [f"198.51.100.{n}" for n in range(12, 2, -1)])
-        self.assertEqual(a["top"][0], ("198.51.100.12", 12, False))
-
-    def test_a_feed_ip_range_marks_its_members_in_feed(self):
-        feed = spark_logs.feed_members(HEADER + "scanner-x,198.51.100.0-198.51.100.255,IP Range,high,medium,AB,Modat\n")
-
-        a = spark_brief.attacks(entries(drop("198.51.100.7"), drop("203.0.113.9")), feed)
-
-        self.assertEqual(sorted(a["top"]), [("198.51.100.7", 1, True), ("203.0.113.9", 1, False)])
 
 
 class ParseRunLogTest(unittest.TestCase):
@@ -169,14 +118,14 @@ class ParseRunLogTest(unittest.TestCase):
         run = spark_brief.parse_run_log(RUN_LOG)
 
         self.assertEqual(run["added"], [(NEW, "IP 11/94 malicious")])
-        self.assertEqual(run["outbound_hits"], [("c2.example.net", "Domain 9/94 malicious", ["192.168.2.121"])])
+        self.assertEqual(run["outbound_hits"], [("c2.example.net", "Domain 9/94 malicious", ["192.168.2.121"], "added")])
         self.assertEqual((run["lookups"], run["errors"]), (2, []))
 
     def test_an_outbound_hit_lists_every_device(self):
         run = spark_brief.parse_run_log("OUTBOUND HIT  198.51.100.9  (IP 7/94 malicious)  "
-                                        "reached by 10.0.0.1, 10.0.0.2  <- check these devices\n")
+                                        "reached by 10.0.0.1, 10.0.0.2  reported\n")
 
-        self.assertEqual(run["outbound_hits"], [("198.51.100.9", "IP 7/94 malicious", ["10.0.0.1", "10.0.0.2"])])
+        self.assertEqual(run["outbound_hits"], [("198.51.100.9", "IP 7/94 malicious", ["10.0.0.1", "10.0.0.2"], "reported")])
 
     def test_lookups_are_added_plus_clean_plus_unknown_to_virustotal(self):
         run = spark_brief.parse_run_log("Added to the feed: 2  clean: 5  unknown to the service: 3  left for another day: 9\n")
@@ -269,31 +218,6 @@ class ParseRunLogTest(unittest.TestCase):
                          {"added": [], "outbound_hits": [], "lookups": 0, "errors": []})
 
 
-class EnteredTest(unittest.TestCase):
-    def row(self, comment, name="x", value="198.51.100.1"):
-        return f"{name},{value},IP,high,high,AB,{comment}"
-
-    def test_rows_are_counted_by_the_origin_their_comment_names(self):
-        rows = [
-            self.row("Inbound probe of WAN - Spark syslog 2026-10-29 - confirmed 2026-10-29"),
-            self.row("Inbound probe of WAN - Spark syslog 2026-10-29 - confirmed 2026-10-29"),
-            self.row("News digest - Qilin 2026-10-29 - confirmed 2026-10-29"),
-            self.row("Cousin - sent from Telegram - confirmed 2026-10-29"),
-            self.row("sent from Telegram"),
-            self.row("added unchecked 2026-10-29"),
-            self.row("INCD alert - confirmed 2026-10-29"),
-        ]
-
-        self.assertEqual(spark_brief.entered(rows), {"logs": 2, "news": 1, "hand": 3, "other": 1})
-
-    def test_no_rows_yield_zero_for_every_origin(self):
-        self.assertEqual(spark_brief.entered([]), {"logs": 0, "news": 0, "hand": 0, "other": 0})
-
-    def test_the_header_and_malformed_lines_are_not_rows(self):
-        rows = [HEADER.strip(), "", "not,a,row", self.row("Spark syslog")]
-
-        self.assertEqual(spark_brief.entered(rows), {"logs": 1, "news": 0, "hand": 0, "other": 0})
-
 
 class NextRecheckTest(unittest.TestCase):
     TODAY = date.fromisoformat("2026-10-19")
@@ -322,123 +246,79 @@ class NextRecheckTest(unittest.TestCase):
         self.assertEqual(spark_brief.next_recheck(feed, self.TODAY), self.TODAY + timedelta(days=20))
 
 
-def sample_attack(top=(), sources=0, dropped=0, detections=()):
-    return {"dropped": dropped, "sources": Counter({f"198.51.{i // 256}.{i % 256}": 1 for i in range(sources)}),
-            "detections": list(detections), "top": list(top)}
+
+HIT_ADDED = "OUTBOUND HIT  c2.example.net  (Domain 9/94 malicious)  reached by 192.168.2.121, 192.168.2.122  added"
+HIT_REPORTED = "OUTBOUND HIT  198.51.100.9  (IP 3/94 malicious)  reached by 10.0.0.1  reported"
+LONE_TOTALS = "Added to the feed: 0  clean: 3  unknown to the service: 0  left for another day: 0\n"
+
+
+class AlarmsTest(unittest.TestCase):
+    def alarms(self, text):
+        return spark_brief.alarms(spark_brief.parse_run_log(text))
+
+    def test_a_single_failed_lookup_is_no_alarm(self):
+        for line in ("x.example: error (HTTP 500 )", "x.example: quota (QuotaExceededError - stopping)",
+                     "x.example: unreachable (timed out)"):
+            with self.subTest(line=line):
+                self.assertEqual(self.alarms(line + "\n"), [])
+
+    def test_every_other_error_is_an_alarm(self):
+        for line in ("2026-10-29 07:31:00 ERROR: git push failed", "Lookup quota reached; rerun tomorrow for the rest.",
+                     "The reputation service did not answer; rerun tomorrow for the rest.",
+                     "spark_logs.py: error: set the VT_API_KEY environment variable"):
+            with self.subTest(line=line):
+                self.assertEqual(self.alarms(line + "\n"), [line])
+
+    def test_a_crash_is_an_alarm_by_its_exception_line(self):
+        log = "ok\nTraceback (most recent call last):\n  File \"x.py\", line 1, in f\nKeyError: 'a'\n"
+
+        self.assertEqual(self.alarms(log), ["KeyError: 'a'"])
 
 
 class RenderTest(unittest.TestCase):
-    def sample(self):
-        a = spark_brief.attacks(entries(*CAPTURE), spark_logs.feed_members(FEED))
-        return a, spark_brief.parse_run_log(RUN_LOG)
+    def run_of(self, *lines):
+        return spark_brief.parse_run_log("\n".join(lines) + "\n")
 
-    def test_render_matches_the_approved_layout(self):
-        a, run = self.sample()
-
-        text = spark_brief.render(DAY, a, run, {"logs": 1, "news": 0, "hand": 0}, Counter({NEW: 20}), date(2026, 12, 18))
-
-        self.assertEqual(text.splitlines()[0], "Spark brief — Wed 2026-10-28")
-        self.assertIn("Probes dropped: 4 from 2 sources · TP detections: 1 · Sent to block: 1 · Outbound hits: 1", text)
-        self.assertIn("  47.79.34.208     11/94   probed 20×   →  added", text)
-        self.assertIn("192.168.2.121 reached c2.example.net (9/94)", text)
-        self.assertIn("INDICATORS ENTERED: 1 from the Spark's logs · 0 from news · 0 by hand", text)
-        self.assertIn("Lookups: 2 of 500 · next re-check 2026-12-18 · no errors", text)
-
-    def test_a_full_brief_reads_like_the_approved_example(self):
-        detections = entries(INBOUND_PREVENT, INBOUND_PREVENT.replace("Anti Malware", "IPS"))
-        attack = sample_attack(top=[(HEAVY, 312, True), (LIGHT, 9, False)], sources=3912, dropped=41207,
-                               detections=detections)
-        run = {"added": [(NEW, "IP 11/94 malicious")], "lookups": 45, "errors": [],
-               "outbound_hits": [("c2.example.net", "Domain 9/94 malicious", ["192.168.2.121"])]}
-
-        text = spark_brief.render(DAY, attack, run, {"logs": 3, "news": 5, "hand": 0, "other": 0},
-                                  Counter({NEW: 20}), date(2026, 12, 18))
+    def test_an_added_hit_reads_got_through_once_per_device(self):
+        text = spark_brief.render(DAY, self.run_of(HIT_ADDED, LONE_TOTALS.strip()), None)
 
         self.assertEqual(text, "\n".join([
             "Spark brief — Wed 2026-10-28",
-            "Probes dropped: 41,207 from 3,912 sources · TP detections: 2 · Sent to block: 1 · Outbound hits: 1",
             "",
-            "SENT TO BLOCK (passed the firewall, flagged by the reputation service)",
-            "  47.79.34.208     11/94   probed 20×   →  added",
-            "OUTBOUND HIT — look at this device",
-            "  192.168.2.121 reached c2.example.net (9/94)",
-            "THREAT PREVENTION",
-            "  Anti-Malware: 1 ·  IPS: 1",
-            "TOP PROBING SOURCES (all dropped)",
-            "  93.152.221.36   312×  (in feed)",
-            "  109.205.211.205   9×",
-            "  … 3,910 more",
-            "INDICATORS ENTERED: 3 from the Spark's logs · 5 from news · 0 by hand",
-            "Lookups: 45 of 500 · next re-check 2026-12-18 · no errors",
+            "Got through: 192.168.2.121 reached c2.example.net (9 engines flag it). Added to the feed; "
+            "the gateway blocks it from its next fetch, within 30 minutes. Check that device.",
+            "Got through: 192.168.2.122 reached c2.example.net (9 engines flag it). Added to the feed; "
+            "the gateway blocks it from its next fetch, within 30 minutes. Check that device.",
+            "Lookups: 3 of 500 · no errors",
         ]))
 
-    def test_system_log_lines_get_one_line_above_the_footer(self):
-        a, run = self.sample()
+    def test_a_reported_hit_reads_possibly_bad(self):
+        text = spark_brief.render(DAY, self.run_of(HIT_REPORTED), date(2026, 12, 18))
 
-        text = spark_brief.render(DAY, dict(a, system=6), run, {"logs": 1, "news": 0, "hand": 0}, Counter(), None)
+        self.assertIn("\nPossibly bad: 10.0.0.1 reached 198.51.100.9 (3 engines flag it). Not added. "
+                      "Check that device if the name is unfamiliar.\n", text)
+        self.assertNotIn("Got through", text)
+        self.assertTrue(text.endswith("Lookups: 0 of 500 · next re-check 2026-12-18 · no errors"), text)
 
-        self.assertEqual(text.splitlines()[-2:], ["System log: 6 lines", "Lookups: 2 of 500 · no errors"])
-        self.assertNotIn("System log", spark_brief.render(DAY, a, run, {}, Counter(), None))
+    def test_the_brief_holds_no_attack_sections(self):
+        run = self.run_of(RUN_LOG, "ERROR: git push failed")
 
-    def test_empty_sections_are_left_out_but_the_brief_is_still_sent(self):
-        attack = spark_brief.attacks([], spark_logs.feed_members(FEED))
-        run = spark_brief.parse_run_log("")
+        text = spark_brief.render(DAY, run, None)
 
-        text = spark_brief.render(DAY, attack, run, spark_brief.entered([]), Counter(), None)
-
-        self.assertEqual(text, "\n".join([
-            "Spark brief — Wed 2026-10-28",
-            "Probes dropped: 0 from 0 sources · TP detections: 0 · Sent to block: 0 · Outbound hits: 0",
-            "",
-            "Lookups: 0 of 500 · no errors",
-        ]))
-        for header in ("SENT TO BLOCK", "OUTBOUND HIT", "THREAT PREVENTION", "TOP PROBING SOURCES", "INDICATORS ENTERED"):
-            self.assertNotIn(header, text)
-
-    def test_each_section_appears_only_when_it_has_something(self):
-        a, run = self.sample()
-        quiet_run = dict(run, added=[], outbound_hits=[])
-
-        text = spark_brief.render(DAY, a, quiet_run, {"logs": 0, "news": 0, "hand": 0}, Counter(), None)
-
-        self.assertNotIn("SENT TO BLOCK", text)
-        self.assertNotIn("OUTBOUND HIT —", text)
-        self.assertIn("THREAT PREVENTION\n  Anti-Malware: 1\n", text)
-        self.assertIn("TOP PROBING SOURCES (all dropped)\n  93.152.221.36   3×  (in feed)\n  109.205.211.205 1×\n", text)
-        self.assertNotIn("more", text)
-        self.assertNotIn("INDICATORS ENTERED", text)
-
-    def test_every_device_that_reached_a_hit_gets_a_line(self):
-        run = dict(spark_brief.parse_run_log(""), outbound_hits=[("198.51.100.9", "IP 7/94 malicious", ["10.0.0.1", "10.0.0.2"])])
-
-        text = spark_brief.render(DAY, sample_attack(), run, {}, Counter(), None)
-
-        self.assertIn("OUTBOUND HIT — look at this device\n  10.0.0.1 reached 198.51.100.9 (7/94)\n"
-                      "  10.0.0.2 reached 198.51.100.9 (7/94)\n", text)
-        self.assertIn("Outbound hits: 1", text)
-
-    def test_a_source_that_was_only_accepted_has_no_probe_count(self):
-        run = dict(spark_brief.parse_run_log(RUN_LOG))
-
-        text = spark_brief.render(DAY, sample_attack(), run, {}, Counter(), None)
-
-        self.assertIn("\n  47.79.34.208     11/94   →  added\n", text)
-
-    def test_one_source_is_not_plural(self):
-        text = spark_brief.render(DAY, sample_attack(sources=1, dropped=7), spark_brief.parse_run_log(""), {}, Counter(), None)
-
-        self.assertIn("Probes dropped: 7 from 1 source · ", text)
+        for gone in ("SENT TO BLOCK", "OUTBOUND HIT", "THREAT PREVENTION", "TOP PROBING", "INDICATORS ENTERED",
+                     "Probes dropped", "System log"):
+            self.assertNotIn(gone, text)
 
     def test_errors_are_listed_and_counted_in_the_footer(self):
-        run = spark_brief.parse_run_log("2026-10-29 07:31:00 ERROR: git push failed\nERROR: VT refused the key\n")
+        run = self.run_of("2026-10-29 07:31:00 ERROR: git push failed", "ERROR: VT refused the key")
 
-        text = spark_brief.render(DAY, sample_attack(), run, {}, Counter(), date(2026, 12, 18))
+        text = spark_brief.render(DAY, run, date(2026, 12, 18))
 
         self.assertIn("ERRORS\n  2026-10-29 07:31:00 ERROR: git push failed\n  ERROR: VT refused the key\n", text)
         self.assertTrue(text.endswith("Lookups: 0 of 500 · next re-check 2026-12-18 · 2 errors"), text)
 
     def errors_section(self, lines):
-        text = spark_brief.render(DAY, sample_attack(), spark_brief.parse_run_log("\n".join(lines)), {}, Counter(), None)
+        text = spark_brief.render(DAY, spark_brief.parse_run_log("\n".join(lines)), None)
         return text.split("ERRORS\n")[1].rsplit("\n", 1)[0].splitlines(), text
 
     def test_a_virustotal_outage_stays_one_message(self):
@@ -483,14 +363,8 @@ class RenderTest(unittest.TestCase):
 
         self.assertEqual(section, [f"  ERROR: failure {n}" for n in range(1, 6)])
 
-    def test_rows_from_no_known_origin_are_counted_when_there_are_any(self):
-        text = spark_brief.render(DAY, sample_attack(), spark_brief.parse_run_log(""),
-                                  {"logs": 0, "news": 0, "hand": 0, "other": 4}, Counter(), None)
-
-        self.assertIn("INDICATORS ENTERED: 0 from the Spark's logs · 0 from news · 0 by hand · 4 other", text)
-
     def test_the_lookup_quota_is_a_parameter(self):
-        text = spark_brief.render(DAY, sample_attack(), spark_brief.parse_run_log(RUN_LOG), {}, Counter(), None, lookups_quota=1000)
+        text = spark_brief.render(DAY, spark_brief.parse_run_log(RUN_LOG), None, lookups_quota=1000)
 
         self.assertIn("Lookups: 2 of 1,000", text)
 
@@ -503,39 +377,45 @@ class ComposeTest(unittest.TestCase):
         self.feed = self.dir / "spark-ioc-feed.csv"
         self.feed.write_text(FEED)
 
-    def compose(self, rows=(), run_log=RUN_LOG):
-        return spark_brief.compose(DAY, self.dir, self.feed, run_log, list(rows), TODAY)
+    def compose(self, run_log=RUN_LOG):
+        return spark_brief.compose(DAY, self.dir, self.feed, run_log, TODAY)
 
-    def test_the_brief_is_built_from_the_capture_the_run_log_and_the_feed(self):
+    def test_an_added_hit_makes_a_brief_from_the_run_log_and_the_feed(self):
         write_capture(self.dir, DAY, CAPTURE)
-        row = f"confirmed-ip-1,{NEW},IP,medium,high,AB,Inbound probe of WAN - Spark syslog 2026-10-29 - confirmed 2026-10-29"
 
-        text = self.compose([row])
+        text = self.compose()
 
         self.assertEqual(text.splitlines()[0], "Spark brief — Wed 2026-10-28")
-        self.assertIn("Probes dropped: 4 from 2 sources · TP detections: 1 · Sent to block: 1 · Outbound hits: 1", text)
-        self.assertIn("  93.152.221.36   3×  (in feed)\n", text)
-        self.assertIn("INDICATORS ENTERED: 1 from the Spark's logs · 0 from news · 0 by hand\n", text)
+        self.assertIn("Got through: 192.168.2.121 reached c2.example.net (9 engines flag it). Added to the feed; ", text)
         self.assertIn("Lookups: 2 of 500 · next re-check 2026-10-31 · no errors", text)  # the feed's IP: 2026-09-01 + 60 days
 
-    def test_probe_counts_span_the_day_and_the_morning_of_the_run(self):
-        write_capture(self.dir, DAY, [drop(NEW), drop(NEW, "reject")])
-        write_capture(self.dir, TODAY, [drop(NEW), drop(HEAVY)], gz=True)
+    def test_a_quiet_run_with_a_capture_composes_nothing(self):
+        write_capture(self.dir, DAY, CAPTURE, gz=True)
 
-        text = self.compose()
+        self.assertIsNone(self.compose(LONE_TOTALS))
+        self.assertIsNone(self.compose(""))
 
-        self.assertIn("  47.79.34.208     11/94   probed 3×   →  added", text)
-        self.assertIn("Probes dropped: 2 from 1 source", text, "the totals are the day's alone")
+    def test_a_single_failed_lookup_sends_nothing(self):
+        write_capture(self.dir, DAY, CAPTURE)
 
-    def test_a_missing_capture_still_gives_a_brief(self):
-        text = self.compose()
+        self.assertIsNone(self.compose("x.example: error (HTTP 500 )\n" + LONE_TOTALS))
 
-        self.assertIn("Probes dropped: 0 from 0 sources · TP detections: 0 · Sent to block: 1 · Outbound hits: 1", text)
-        self.assertNotIn("TOP PROBING SOURCES", text)
-        self.assertIn("  47.79.34.208     11/94   →  added", text)
+    def test_each_alarm_sends_the_brief(self):
+        write_capture(self.dir, DAY, CAPTURE)
+        for line in ("2026-10-29 07:31:00 ERROR: git push failed; the commit stays local",
+                     "Lookup quota reached; rerun tomorrow for the rest.",
+                     "The reputation service did not answer; rerun tomorrow for the rest.",
+                     "ValueError: a crash"):
+            with self.subTest(line=line):
+                run_log = "Traceback (most recent call last):\n  File \"x\", line 1, in f\n" + line + "\n" \
+                    if line.startswith("ValueError") else line + "\n"
 
-    def test_a_day_without_a_capture_says_so_among_the_errors(self):
-        text = self.compose()
+                text = self.compose(run_log)
+
+                self.assertIn(f"ERRORS\n  {line}\n", text)
+
+    def test_a_missing_capture_sends_the_brief_and_says_so(self):
+        text = self.compose(LONE_TOTALS)
 
         self.assertIn("ERRORS\n  no syslog capture for 2026-10-28\n", text)
         self.assertTrue(text.endswith("· 1 error"), text)
@@ -544,146 +424,37 @@ class ComposeTest(unittest.TestCase):
         # A receiver that was down is the brief's key health signal: it must not fall under "… N more".
         run_log = "".join(f"ERROR: problem {n}\n" for n in range(7))
 
-        text = self.compose(run_log=run_log)
+        text = self.compose(run_log)
 
         self.assertIn("ERRORS\n  no syslog capture for 2026-10-28\n  ERROR: problem 0\n", text)
 
-    def test_a_day_with_a_capture_is_not_an_error(self):
-        write_capture(self.dir, DAY, CAPTURE, gz=True)
+    def test_the_capture_is_found_plain_or_gzipped_and_is_not_read(self):
+        for gz in (False, True):
+            with self.subTest(gz=gz):
+                path = write_capture(self.dir, DAY, ["not a syslog line at all"], gz=gz)
 
-        self.assertNotIn("no syslog capture", self.compose())
+                self.assertIsNone(self.compose(LONE_TOTALS))
+                path.unlink()
 
-    def test_a_quota_morning_shows_its_errors_and_counts_them(self):
+    def test_the_brief_holds_no_attack_sections(self):
         write_capture(self.dir, DAY, CAPTURE)
-        run_log = check_output({"/ip_addresses/109.205.211.205": vt_error(500, "InternalError"),
-                                "/domains/evil.example": vt_error(429, "QuotaExceededError")})
-
-        text = self.compose(run_log=run_log)
-
-        self.assertIn("ERRORS\n  109.205.211.205: error (HTTP 500 InternalError)\n"
-                      "  evil.example: quota (QuotaExceededError - stopping)\n"
-                      "  Lookup quota reached; rerun tomorrow for the rest.\n", text)
-        self.assertTrue(text.endswith("· 3 errors"), text)
-
-    def test_system_log_lines_in_the_capture_change_no_count_and_raise_nothing(self):
-        write_capture(self.dir, DAY, SYSTEM_LINES + CAPTURE)
 
         text = self.compose()
 
-        self.assertIn("Probes dropped: 4 from 2 sources · TP detections: 1 · Sent to block: 1", text)
-        self.assertIn("\nSystem log: 6 lines\n", text)
-        self.assertTrue(text.endswith("· no errors"), text)
-
-    def test_yesterdays_gzipped_capture_is_read(self):
-        write_capture(self.dir, DAY, CAPTURE, gz=True)
-
-        self.assertIn("Probes dropped: 4 from 2 sources", self.compose())
-
-    def test_blank_lines_in_the_capture_are_skipped(self):
-        write_capture(self.dir, DAY, ["", drop(HEAVY), "  ", ""])
-
-        self.assertIn("Probes dropped: 1 from 1 source", self.compose())
-
-    def test_error_lines_in_the_run_log_show_up(self):
-        write_capture(self.dir, DAY, CAPTURE)
-
-        text = self.compose(run_log="ERROR: spark_logs.py crashed\n")
-
-        self.assertIn("ERRORS\n  ERROR: spark_logs.py crashed\n", text)
-        self.assertTrue(text.endswith("1 error"), text)
+        for gone in ("SENT TO BLOCK", "TOP PROBING", "THREAT PREVENTION", "INDICATORS ENTERED", "Probes dropped"):
+            self.assertNotIn(gone, text)
 
 
-class AddedRowsTest(unittest.TestCase):
-    """committed_rows(): the feed rows added since the last brief, or in the last 36 hours, read from git."""
-
-    def setUp(self):
-        tmp = tempfile.TemporaryDirectory()
-        self.addCleanup(tmp.cleanup)
-        self.repo = Path(tmp.name)
-        self.feed = self.repo / "spark-ioc-feed.csv"
-        git(self.repo, "init", "-q", "-b", "main")
-
-    def commit(self, text, when=None):
-        return commit_feed(self.repo, text, when=when)
-
-    def row(self, n, comment="Inbound probe of WAN - Spark syslog 2026-10-29"):
-        return f"confirmed-ip-{n},198.51.100.{n},IP,medium,high,AB,{comment}"
-
-    def test_a_directory_without_a_repository_or_commits_has_no_rows(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            feed = Path(tmp, "spark-ioc-feed.csv")
-            feed.write_text(HEADER)
-
-            self.assertEqual(spark_brief.committed_rows(feed), [])
-        self.assertEqual(spark_brief.committed_rows(self.feed), [])
-
-    def test_a_root_commit_has_no_parent_and_all_its_rows_count(self):
-        self.commit(HEADER + self.row(1) + "\n" + self.row(2) + "\n")
-
-        self.assertEqual(spark_brief.committed_rows(self.feed), [self.row(1), self.row(2)])
-
-    def test_rows_older_than_the_window_do_not_count(self):
-        self.commit(HEADER + self.row(1) + "\n", when="2026-01-01T07:30:00")
-        self.commit(HEADER + self.row(1) + "\n" + self.row(2) + "\n")
-
-        self.assertEqual(spark_brief.committed_rows(self.feed), [self.row(2)])
-
-    def test_without_a_last_brief_every_commit_in_the_window_counts_and_one_not_touching_the_feed_does_not(self):
-        self.commit(HEADER + self.row(1) + "\n", when="2026-01-01T07:30:00")
-        self.commit(HEADER + self.row(1) + "\n" + self.row(2) + "\n")
-        (self.repo / "other.txt").write_text("x\n")
-        git(self.repo, "add", "-A")
-        git(self.repo, "commit", "-q", "-m", "other")
-        self.commit(HEADER + self.row(1) + "\n" + self.row(2) + "\n" + self.row(3) + "\n")
-
-        self.assertEqual(spark_brief.committed_rows(self.feed), [self.row(2), self.row(3)])
-
-    def test_after_a_delivered_brief_only_the_commits_since_it_count(self):
-        self.commit(HEADER + self.row(1) + "\n")
-        covered = self.commit(HEADER + self.row(1) + "\n" + self.row(2) + "\n")
-        head = self.commit(HEADER + self.row(1) + "\n" + self.row(2) + "\n" + self.row(3) + "\n")
-
-        self.assertEqual(spark_brief.committed_rows(self.feed, since=covered), [self.row(3)])
-        self.assertEqual(spark_brief.committed_rows(self.feed, since=head), [])
-
-    def test_the_last_brief_not_the_window_decides_how_far_back_to_look(self):
-        covered = self.commit(HEADER, when="2026-01-01T07:30:00")
-        self.commit(HEADER + self.row(1) + "\n", when="2026-01-02T07:30:00")  # a day whose brief was refused
-
-        self.assertEqual(spark_brief.committed_rows(self.feed, since=covered), [self.row(1)])
-        self.assertEqual(spark_brief.committed_rows(self.feed), [])
-
-    def test_a_last_brief_the_repository_does_not_know_falls_back_to_the_window(self):
-        self.commit(HEADER + self.row(1) + "\n", when="2026-01-01T07:30:00")
-        self.commit(HEADER + self.row(1) + "\n" + self.row(2) + "\n")
-
-        for unknown in ("0" * 40, "not a commit", "--output=" + str(self.repo / "oops")):
-            with self.subTest(since=unknown):
-                self.assertEqual(spark_brief.committed_rows(self.feed, since=unknown), [self.row(2)])
-        self.assertFalse((self.repo / "oops").exists(), "the marker is never handed to git as an option")
-
-    def test_a_row_rewritten_in_place_is_not_an_entry(self):
-        self.commit(HEADER + self.row(1) + "\n", when="2026-01-01T07:30:00")
-        rewritten = self.commit(HEADER + self.row(1, "Spark syslog - seen in Spark logs 2026-10-29") + "\n" + self.row(2) + "\n")
-
-        self.assertEqual(spark_brief.committed_rows(self.feed), [self.row(2)])
-        self.assertEqual(spark_brief.committed_rows(self.feed, since=git(self.repo, "rev-parse", rewritten + "^").strip()),
-                         [self.row(2)])
-
-    def test_the_users_diff_settings_do_not_change_what_is_read(self):
-        git(self.repo, "config", "color.ui", "always")
-        git(self.repo, "config", "diff.external", "true")
-        self.commit(HEADER + self.row(1) + "\n" + self.row(2) + "\n")
-
-        self.assertEqual(spark_brief.committed_rows(self.feed), [self.row(1), self.row(2)])
-
+class HeadCommitTest(unittest.TestCase):
     def test_head_commit_is_the_commit_the_feed_is_at_or_none_outside_a_repository(self):
         with tempfile.TemporaryDirectory() as tmp:
-            self.assertIsNone(spark_brief.head_commit(Path(tmp, "spark-ioc-feed.csv")))
-        self.assertIsNone(spark_brief.head_commit(self.feed))
-        head = self.commit(HEADER)
+            repo = Path(tmp)
+            feed = repo / "spark-ioc-feed.csv"
+            self.assertIsNone(spark_brief.head_commit(feed))
+            git(repo, "init", "-q", "-b", "main")
+            head = commit_feed(repo, HEADER)
 
-        self.assertEqual(spark_brief.head_commit(self.feed), head)
+            self.assertEqual(spark_brief.head_commit(feed), head)
 
 
 class CommandLineTest(unittest.TestCase):
@@ -710,16 +481,15 @@ class CommandLineTest(unittest.TestCase):
 
                 self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
                 self.assertTrue(proc.stdout.startswith("Spark brief — Wed 2026-10-28\n"), proc.stdout)
-                self.assertIn("Probes dropped: 4 from 2 sources", proc.stdout)
-                self.assertIn("Sent to block: 1", proc.stdout)
+                self.assertIn("Got through: 192.168.2.121 reached c2.example.net (9 engines flag it).", proc.stdout)
 
-    def test_cli_without_a_run_log_still_prints_a_brief(self):
+    def test_cli_without_a_run_log_on_a_day_with_a_capture_says_nothing_got_through(self):
         self.args = [a for a in self.args if a not in ("--run-log", str(self.run_log))]
 
         proc = self.run_cli()
 
         self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
-        self.assertIn("Sent to block: 0", proc.stdout)
+        self.assertEqual(proc.stdout, "Nothing got through; no brief sent.\n")
 
     def test_cli_defaults_to_yesterdays_capture(self):
         self.args = [a for a in self.args if a not in ("--date", DAY.isoformat())]
@@ -728,7 +498,7 @@ class CommandLineTest(unittest.TestCase):
         proc = self.run_cli()
 
         self.assertIn(f"Spark brief — {date.today() - timedelta(days=1):%a %Y-%m-%d}\n", proc.stdout)
-        self.assertIn("Probes dropped: 1 from 1 source", proc.stdout)
+        self.assertNotIn("no syslog capture", proc.stdout)
 
 
 class SendTest(unittest.TestCase):
@@ -742,7 +512,9 @@ class SendTest(unittest.TestCase):
         self.dir = Path(tmp.name)
         git(self.dir, "init", "-q", "-b", "main")
         self.head = commit_feed(self.dir, FEED)
-        (self.dir / "run.log").write_text(RUN_LOG + "198.51.100.9: added (IP 7/94 malicious)\n")
+        (self.dir / "run.log").write_text(RUN_LOG + "OUTBOUND HIT  185.1.2.9  (IP 7/94 malicious)  reached by 192.168.2.123  added\n"
+                                          "OUTBOUND HIT  198.51.100.9  (IP 3/94 malicious)  reached by 192.168.2.124  reported\n"
+                                          "47.79.34.209: added (IP 7/94 malicious)\n")
         write_capture(self.dir, DAY, CAPTURE)
         self.marker = self.dir / "last-brief.json"
         self.sent, self.notes = [], []
@@ -776,14 +548,26 @@ class SendTest(unittest.TestCase):
             code = spark_brief.main(argv)
         return code, out.getvalue(), err.getvalue()
 
+    def test_a_quiet_run_sends_nothing_and_says_so(self):
+        (self.dir / "run.log").write_text(LONE_TOTALS)
+
+        for send in (True, False):
+            with self.subTest(send=send):
+                self.marker.unlink(missing_ok=True)
+                code, out, err = self.main(send=send)
+
+                self.assertEqual((code, out, err), (0, "Nothing got through; no brief sent.\n", ""))
+                self.assertEqual((self.sent, self.notes), ([], []))
+                self.assertEqual(json.loads(self.marker.read_text())["commit"], self.head)
+
     def test_the_brief_goes_out_first_then_one_note_per_indicator_sent_to_block(self):
         code, out, err = self.main()
 
         self.assertEqual(code, 0, err)
         self.assertEqual(len(self.sent), 3)
         self.assertTrue(self.sent[0].startswith("Spark brief — Wed 2026-10-28\n"))
-        self.assertEqual(self.sent[1:], ["note on 47.79.34.208", "note on 198.51.100.9"])
-        self.assertEqual(self.notes, [(NEW, self.dir, "2026-10-28"), ("198.51.100.9", self.dir, "2026-10-28")])
+        self.assertEqual(self.sent[1:], ["note on c2.example.net", "note on 185.1.2.9"])
+        self.assertEqual(self.notes, [("c2.example.net", self.dir, "2026-10-28"), ("185.1.2.9", self.dir, "2026-10-28")])
 
     def notice(self, text, telegram=True):
         bot = telegram_api.Telegram("T", 1, http=self.http) if telegram else None
@@ -854,8 +638,17 @@ class SendTest(unittest.TestCase):
         self.assertIn("chat not found", err)
         self.assertEqual((self.sent, self.notes), ([], []))
 
-    def test_a_morning_with_nothing_sent_to_block_sends_the_brief_alone(self):
-        (self.dir / "run.log").write_text("Added to the feed: 0  clean: 3  unknown to the service: 0  left for another day: 0\n")
+    def test_notes_follow_added_hits_only(self):
+        (self.dir / "run.log").write_text(HIT_ADDED + "\n" + HIT_REPORTED + "\n47.79.34.209: added (IP 7/94 malicious)\n")
+
+        code, out, err = self.main()
+
+        self.assertEqual(code, 0, err)
+        self.assertEqual([note[0] for note in self.notes], ["c2.example.net"])
+        self.assertEqual(len(self.sent), 2)
+
+    def test_a_morning_with_only_a_reported_hit_sends_the_brief_alone(self):
+        (self.dir / "run.log").write_text(HIT_REPORTED + "\n" + LONE_TOTALS)
 
         code, out, err = self.main()
 
@@ -873,13 +666,13 @@ class SendTest(unittest.TestCase):
         self.assertEqual(len(self.sent), 1)
 
     def test_a_note_that_cannot_be_sent_does_not_stop_the_next_and_exits_2_because_the_brief_went_out(self):
-        self.refuse = lambda text: text == "note on 47.79.34.208"
+        self.refuse = lambda text: text == "note on c2.example.net"
 
         code, out, err = self.main()
 
         self.assertEqual(code, 2)
-        self.assertIn("47.79.34.208", err)
-        self.assertEqual(self.sent[-1], "note on 198.51.100.9")
+        self.assertIn("c2.example.net", err)
+        self.assertEqual(self.sent[-1], "note on 185.1.2.9")
         self.assertTrue(self.sent[0].startswith("Spark brief"))
         self.assertTrue(self.marker.exists(), "the brief was delivered, whatever happened to the notes")
 
@@ -898,17 +691,6 @@ class SendTest(unittest.TestCase):
         marker = json.loads(self.marker.read_text())
         self.assertEqual(marker["commit"], self.head)
         self.assertIsInstance(datetime.fromisoformat(marker["delivered"]), datetime)
-
-    def test_the_next_brief_counts_only_the_rows_added_since_the_last(self):
-        self.main()
-        first = self.sent[0]
-        self.sent.clear()
-        commit_feed(self.dir, FEED + "x,198.51.100.77,IP,high,high,AB,Cousin - sent from Telegram - confirmed 2026-10-29\n")
-
-        self.main()
-
-        self.assertIn("INDICATORS ENTERED: 1 from the Spark's logs · 0 from news · 0 by hand\n", first)
-        self.assertIn("INDICATORS ENTERED: 0 from the Spark's logs · 0 from news · 1 by hand\n", self.sent[0])
 
     def test_a_brief_printed_for_want_of_a_token_counts_as_delivered(self):
         self.main(telegram=False)
@@ -935,7 +717,7 @@ class SendTest(unittest.TestCase):
         code, out, err = self.main()
 
         self.assertEqual(code, 0, err)
-        self.assertIn("INDICATORS ENTERED: 1 from the Spark's logs", self.sent[0], "the 36-hour window stood in")
+        self.assertEqual(len(self.sent), 3)
         self.assertEqual(json.loads(self.marker.read_text())["commit"], self.head)
 
     def test_a_marker_that_cannot_be_written_is_a_warning_and_the_brief_still_went_out(self):

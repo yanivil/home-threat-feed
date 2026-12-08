@@ -52,7 +52,7 @@ def main():
             f.write("stub-bad,github.com,Domain,high,high,AB,a row the gateway must never see\\n")
     print("3 inbound sources and 2 outbound destinations in the last 2 day(s); 3 and 2 still to check")
     for i in range(int(os.environ.get("STUB_OUTBOUND", "0"))):
-        print(f"OUTBOUND HIT  bad{i}.example  (Domain 7/94 malicious)  reached by 10.0.0.{i}  <- check these devices")
+        print(f"OUTBOUND HIT  bad{i}.example  (Domain 7/94 malicious)  reached by 10.0.0.{i}  reported")
     print("Added to the feed: 0  clean: 1  unknown to the service: 0  left for another day: 0")
     sys.exit(int(os.environ.get("STUB_EXIT", "0")))
 
@@ -336,9 +336,21 @@ class DailyCheckTest(unittest.TestCase):
         self.assertIn("Spark brief —", proc.stdout)
         self.assertLess(proc.stdout.index("Pushed to"), proc.stdout.index("Spark brief —"))
         self.assertLess(proc.stdout.index("Spark brief —"), proc.stdout.index("Daily check done"))
-        self.assertIn("Outbound hits: 1", proc.stdout, "the brief reads the run's own output")
-        self.assertIn("10.0.0.0 reached bad0.example (7/94)", proc.stdout)
-        self.assertIn("INDICATORS ENTERED: 1 from the Spark's logs", proc.stdout, "and the rows git says were added")
+        self.assertIn("Possibly bad: 10.0.0.0 reached bad0.example (7 engines flag it).", proc.stdout,
+                      "the brief reads the run's own output")
+        self.assertNotIn("Nothing got through", proc.stdout)
+
+    def test_a_clean_run_logs_that_nothing_got_through(self):
+        capture = self.repo / "syslog" / f"spark-{date.today() - timedelta(days=1):%Y-%m-%d}.log"
+        capture.parent.mkdir(exist_ok=True)
+        capture.write_text("a line\n")
+
+        proc = self.run_script(STUB_ADD=1)
+
+        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+        self.assertIn("Nothing got through; no brief sent.", proc.stdout)
+        self.assertNotIn("Spark brief —", proc.stdout)
+        self.assertTrue((self.repo / "syslog" / "last-brief.json").exists(), "a quiet morning advances the marker too")
 
     def test_the_brief_is_sent_even_when_the_check_stopped_at_the_quota(self):
         proc = self.run_script(STUB_ADD=1, STUB_EXIT=1)
@@ -360,15 +372,6 @@ class DailyCheckTest(unittest.TestCase):
                 self.assertIn(f"WARNING: spark_brief.py exited {status}: the brief or an attacker note was not sent (see above)",
                               proc.stdout)
                 self.assertIn("Daily check done", proc.stdout)
-
-    def test_consecutive_briefs_do_not_count_a_row_twice(self):
-        first = self.run_script(STUB_ADD=1)
-        second = self.run_script(STUB_ADD=1)
-
-        self.assertEqual(second.returncode, 0, second.stdout + second.stderr)
-        self.assertIn("INDICATORS ENTERED: 1 from the Spark's logs · 0 from news · 0 by hand\n", second.stdout)
-        self.assertIn("INDICATORS ENTERED: 1 from the Spark's logs", first.stdout)
-        self.assertTrue((self.repo / "syslog" / "last-brief.json").exists())
 
     def test_old_captures_are_compressed_before_anything_else(self):
         old = self.repo / "syslog" / f"spark-{date.today() - timedelta(days=10):%Y-%m-%d}.log"
