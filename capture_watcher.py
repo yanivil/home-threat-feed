@@ -292,7 +292,10 @@ class Watcher:
             if not line.strip():
                 continue
             try:
-                found = self._match(spark_logs.parse_entry(line.rstrip("\n")))
+                entry = spark_logs.parse_entry(line.rstrip("\n"))
+                found = self._match(entry)
+                if self.held and not catch_up:
+                    self._join_block(entry)
             except Exception as e:  # the alerts must not stop over one line
                 failed.append((number, type(e).__name__))
                 continue
@@ -307,6 +310,17 @@ class Watcher:
             self.log(f"the watcher skipped {spark_brief._count(len(failed), 'capture line')} it could not read, "
                      f"the first at line {failed[0][0]} ({failed[0][1]})")
         return alerts
+
+    def _join_block(self, entry):
+        """A blocking row from the device of a held hit, to the same destination address, marks that hit
+        blocked even if the row names the target differently (the access rule's accept row and the Threat
+        Prevention block row of one connection need not both carry the host name) or is no feed match."""
+        if "system" in entry or (attacker_context.clean(entry.get("Action")) or "").strip().lower() not in BLOCKING_ACTIONS:
+            return
+        for held in self.held.values():
+            seen = held["alert"].entry
+            if entry.get("src") == seen.get("src") and entry.get("dst") == seen.get("dst"):
+                held["blocked"] = True
 
     def _hold(self, alert, key, late):
         """Hold a feed hit, or add a row to the one already held for the pair."""

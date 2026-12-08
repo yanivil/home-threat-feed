@@ -48,6 +48,7 @@ DAILY_LOG = Path.home() / "Library/Logs/spark-ioc-feed/daily-check.log"
 MAX_INDICATORS = 50  # a message's indicators handled at once: 50 lookups take about 12 minutes
 POLL_TIMEOUT = 50  # seconds a getUpdates long poll waits
 LOCK_WAIT = 60  # the daily check holds the lock for its whole run; the command loop must not stall that long
+WATCHER_JOIN = 10  # seconds the stop waits for the watcher thread (launchd gives the bot 20)
 BACKOFF = 10  # seconds before Telegram, or a failed watcher, is tried again
 WRITING = 120  # seconds since the capture's last write for the receiver to count as writing
 DAILY_LOG_TAIL = 64 * 1024  # bytes of the daily check's log /status reads: the last run, not the year
@@ -196,9 +197,11 @@ class Bot:
                     detail = e if isinstance(e, telegram_api.TelegramError) else repr(e)
                     self.error(f"Telegram: {detail}; trying again in {BACKOFF} s")
                     self.sleep(BACKOFF)
-        except KeyboardInterrupt:
+        except (KeyboardInterrupt, SystemExit) as e:  # SIGTERM raises SystemExit (_exit_on_sigterm)
             stop.set()
-            watcher.join()
+            watcher.join(WATCHER_JOIN)  # its follow() sends the held feed alerts on the way out
+            if isinstance(e, SystemExit):
+                raise
 
     def watch(self, stop):
         """Run the watcher until `stop` is set, starting it again BACKOFF seconds after it fails."""

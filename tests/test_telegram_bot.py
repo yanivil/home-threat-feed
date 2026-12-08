@@ -1010,6 +1010,28 @@ class RunForeverTest(BotTestCase):
         self.assertIn("no route", self.err.getvalue())
         self.assertEqual(threading.active_count(), threads, "the watcher thread was joined")
 
+    def test_sigterm_still_sends_the_feed_alert_the_watcher_was_holding(self):
+        self.syslog.mkdir(exist_ok=True)
+        capture = self.syslog / f"spark-{TODAY:%Y-%m-%d}.log"
+        capture.write_text("")
+
+        def poll(*args, **kwargs):
+            with capture.open("a") as f:
+                f.write(OUTBOUND_TO_FEED_IP + "\n")
+            deadline = time.monotonic() + 8
+            while not self.bot.watcher.held and time.monotonic() < deadline:
+                time.sleep(0.01)
+            self.assertTrue(self.bot.watcher.held, "the hit is held")
+            raise SystemExit(0)  # what _exit_on_sigterm raises
+
+        with patch.object(self.bot, "run_once", side_effect=poll), patch("attacker_context.note", return_value=None):
+            with self.assertRaises(SystemExit):
+                self.bot.run_forever()
+            self.bot.note_queue.join()
+
+        self.assertEqual(len(self.tg.sent), 1)
+        self.assertTrue(self.tg.sent[0].startswith("Got through: "), self.tg.sent[0])
+
     def test_an_odd_failure_of_a_poll_is_logged_and_the_loop_goes_on(self):
         self.tg.batches = [http.client.IncompleteRead(b"partial"), [message("/help")], KeyboardInterrupt()]
 

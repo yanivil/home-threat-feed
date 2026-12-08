@@ -397,6 +397,29 @@ class WatcherTest(unittest.TestCase):
 
         self.assertEqual((alert.verdict, alert.action), ("blocked", "drop"), "a later accept does not undo it")
 
+    def test_a_block_row_naming_only_the_address_still_blocks_the_held_hit(self):
+        self.watcher.scan([OUTBOUND_TO_C2.replace('Action="drop"', 'Action="accept"')])
+        self.clock.time += 5
+        # the same connection's Threat Prevention row: no host name, so not a feed match itself
+        block = OUTBOUND_TO_C2.replace('destination_domain_name="c2.example.net" ', "").replace('Action="drop"', 'Action="prevent"')
+        self.assertEqual(self.watcher.scan([block]), [])
+        self.clock.time += capture_watcher.FEED_HOLD
+
+        [alert] = self.watcher.release()
+
+        self.assertEqual(alert.verdict, "blocked")
+
+    def test_a_block_row_of_another_device_or_destination_does_not_block_the_held_hit(self):
+        self.watcher.scan([OUTBOUND_TO_C2.replace('Action="drop"', 'Action="accept"')])
+        plain = OUTBOUND_TO_C2.replace('destination_domain_name="c2.example.net" ', "").replace('Action="drop"', 'Action="prevent"')
+        self.watcher.scan([plain.replace('src="192.168.2.121"', 'src="192.168.2.99"'),
+                           plain.replace('dst="104.18.32.47"', 'dst="104.18.32.48"')])
+        self.clock.time += capture_watcher.FEED_HOLD
+
+        [alert] = self.watcher.release()
+
+        self.assertEqual(alert.verdict, "through")
+
     def test_a_block_after_the_hold_starts_a_new_alert_only_after_the_cooldown(self):
         self.assertEqual(len(self.hit([OUTBOUND_TO_FEED_IP])), 1)
         self.clock.time += 1
