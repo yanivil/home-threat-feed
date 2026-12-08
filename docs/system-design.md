@@ -27,7 +27,9 @@ iMac "home-server" (on the LAN), user home-server     |            v  spark-ioc-
    +-- daily_check.sh      (LaunchAgent com.spark-ioc-feed.daily, 07:30)
    |      feed lock -> git pull -> feed_lint.py -> spark_logs.py --days 2 --check -> vt_check.run() -> CSV
    |      -> feed_lint.py -> commit, push
-   |      -> spark_brief.py --send (the morning brief to Telegram)
+   |      -> spark_brief.py --send (the morning brief to Telegram, only when something got through
+   |         or the system needs attention; D16)
+   |      an outbound hit at 5+ engines is added to the feed; each hit is appended to syslog/alerts.jsonl
    |      macOS notification on outbound hits and on errors; a Telegram notice when a run fails
    |
    +-- news_check.sh       (LaunchAgent com.spark-ioc-feed.news, Sundays 06:30)
@@ -37,8 +39,14 @@ iMac "home-server" (on the LAN), user home-server     |            v  spark-ioc-
    |
    +-- telegram_bot.py     (LaunchAgent com.spark-ioc-feed.telegram, always on)
    |      Telegram <-> commands (add indicators: feed lock -> git pull -> vt_check.run() -> CSV -> commit, push)
-   |      live watcher (capture_watcher.py): syslog/spark-<today>.log -> alerts (capped)
+   |      live watcher (capture_watcher.py): syslog/spark-<today>.log -> alerts (capped) for what got
+   |      through, and for a LAN device's blocked call to a known-bad host (D16); a feed hit is
+   |      held 60 s first; each alert sent is appended to syslog/alerts.jsonl
    |      note thread: attacker notes (attacker_context.py), capped
+   |
+   +-- weekly_report.py    (LaunchAgent com.spark-ioc-feed.weekly, Sundays 09:30)
+   |      the week's capture + syslog/alerts.jsonl + the daily check's log + the feed's git history
+   |      + Team Cymru's bulk whois -> one Telegram message (HTML) about every inbound attempt (D16)
    |
    +-- by hand: vt_check.py <indicators> | --trusted | cyberint_xlsx.py -> TSV -> vt_check.py --trusted
 
@@ -63,18 +71,21 @@ GitHub Actions, after every push that changes the CSV: .github/workflows/unifi-l
 | `keychain.py` | imported by the scripts that need a secret | an environment variable, else the login Keychain (service `spark-ioc-feed`) | nothing |
 | `telegram_api.py` | imported by the bot and the brief | Telegram Bot API (`getUpdates`); bot token and chat id from the Keychain | messages and documents to the owner's chat |
 | `feed_lock.py` | by the bot around each addition | `syslog/.feed-lock` | the lock directory (`daily_check.sh` takes the same one) |
-| `spark_brief.py` | last step of the daily job, or by hand | the day's capture, the daily check's output, the feed and its git history, `syslog/last-brief.json` | the brief on Telegram (printed in the log when there is no token), `syslog/last-brief.json` |
+| `spark_brief.py` | last step of the daily job, or by hand | the day's capture (only whether it exists), the daily check's output, the feed, `syslog/last-brief.json` | the brief on Telegram when something got through or the system needs attention (printed in the log when there is no token; otherwise `Nothing got through; no brief sent.`), `syslog/last-brief.json` |
 | `attacker_context.py` | for each alert's note, `/who` and the brief's sent-to-block notes | yesterday's and today's capture; the reputation service, RDAP, Shodan InternetDB, GreyNoise (optional); the Anthropic API | nothing: it returns the text |
 | `telegram_bot.py` | always, restarted by launchd | Telegram updates, today's capture, the feed, the Keychain | the feed (rows and one commit per addition), `syslog/telegram-offset.json`, `~/Library/Logs/spark-ioc-feed/telegram-bot.log`, messages |
-| `capture_watcher.py` | a thread of the bot | today's capture, the feed | alerts (handed to the bot), `syslog/watcher-offset.json` (its place in the capture) |
+| `capture_watcher.py` | a thread of the bot | today's capture, the feed | alerts (handed to the bot), `syslog/alerts.jsonl` (one JSON line per alert sent), `syslog/watcher-offset.json` (its place in the capture) |
+| `weekly_report.py` | Sundays 09:30 from its LaunchAgent, or by hand (a run missed while asleep happens on wake) | the seven capture days ending the Saturday before, `syslog/alerts.jsonl`, the daily check's log, the feed's git history, Team Cymru's whois (TCP 43), the bot token and chat id from the Keychain | one Telegram message (HTML), `~/Library/Logs/spark-ioc-feed/weekly-report.log`; it takes no lock and writes nothing else |
 | `launchd/com.spark-ioc-feed.telegram.plist` | installed in `~/Library/LaunchAgents/`; `RunAtLoad` and `KeepAlive` | nothing | the bot's log |
 | `launchd/com.spark-ioc-feed.news.plist` | installed in `~/Library/LaunchAgents/`; Sundays 06:30 | nothing | the news job's log |
+| `launchd/com.spark-ioc-feed.weekly.plist` | installed in `~/Library/LaunchAgents/`; Sundays 09:30 | nothing | the weekly report's log |
 
-All four LaunchAgents run the Command Line Tools `Python.app` binary as their program (see
+All five LaunchAgents run the Command Line Tools `Python.app` binary as their program (see
 decision D1), with logs in `~/Library/Logs/spark-ioc-feed/`. `daily_check.sh` and
 `news_check.sh` take the feed lock before their `git pull` (waiting up to twenty minutes for
 the bot, taking over a lock older than three hours) and give it back right after their push;
-the daily check ends by sending the brief, the news job sends none; see D6 and D7.
+the daily check ends by sending the brief when there is something to say, the news job sends none; see D6,
+D7 and D16.
 
 ## 3. Rules the system enforces
 
@@ -249,7 +260,8 @@ why they attack. Settled with the owner on 2026-10-28, one question at a time:
   sources, thousands a day (672 distinct sources in the receiver's first hour), is available
   on request as a file, not sent daily.
 - Two events alert within minutes: a LAN device trying to reach an indicator already in the
-  feed, and a Threat Prevention detection. Nothing else alerts live. (The detection rule was
+  feed, and a Threat Prevention detection. Nothing else alerts live. (D16 narrowed both to what got
+  through, plus a LAN device's blocked call to a known-bad host.) (The detection rule was
   narrowed in the build and again after the whole-branch review; see "The live watcher".)
 - A bare message to the bot means "check these against the reputation service and add the
   flagged ones"; `/trust` adds without a check. Only the owner's Telegram account is listened
@@ -430,7 +442,8 @@ that say something went wrong, `spark_logs.py: error: …` included), the feed's
 (`Spark syslog`, the news agent's label, `Telegram`, `added unchecked`), and
 `recheck_due` over the feed for the next date. Sections with nothing to say are left out,
 but the message is always sent, so a quiet morning still shows the system ran: every exit of
-`daily_check.sh` ends with one Telegram message. A run that fails after its check sends the
+`daily_check.sh` ends with one Telegram message. (Amended by D16, 2026-12-08: a quiet morning sends
+nothing now; the brief goes out only when something got through or the system needs attention.) A run that fails after its check sends the
 brief with the failure as an `ERROR` line; one that fails before it sends the one line `Daily
 check failed: <reason>` (`spark_brief.py --notice`); a brief that cannot be sent is followed by
 that line, and nothing recurses. A missing capture is the first error listed, and the Spark's
@@ -1185,6 +1198,15 @@ designed page sent as a file.
   note on the destination. A blocked protocol anomaly (SmartDefense, IPS) on outbound traffic
   stays quiet. There were none of these in the last week; the outbound blocks were all of that
   quiet kind.
+- **Built details of the hold** (2026-12-08):
+  - A feed hit is held `FEED_HOLD` (60 s) in a table keyed by device and target. A further row of
+    the same pair joins the hold and does not restart it.
+  - A blocking row from the same device to the same destination address also marks the held
+    hit blocked, even when the two rows name the target differently (the host name in one, the
+    address in the other) and even when the blocking row is no feed match itself.
+  - A hold cut short by a stop goes out as `Got through`, the cautious side, and is never lost:
+    the watcher's `finally` releases every held hit, and the bot's SIGTERM handling waits up to
+    `WATCHER_JOIN` (10 s, inside launchd's 20) for the watcher thread to do it.
 - Each alert of either kind that the watcher sends is appended to `syslog/alerts.jsonl`, one JSON
   line with time, kind, device, indicator and action, for the weekly report. The file is
   private, like everything under `syslog/`.
@@ -1224,7 +1246,8 @@ designed page sent as a file.
   for the weekly report.
 - The attacker notes go only with the outbound hits that were added, not with inbound sources
   sent to block.
-- The delivery marker advances on a quiet morning too.
+- The delivery marker advances on a quiet morning too. It no longer feeds a section of the brief:
+  the "INDICATORS ENTERED" section it served left the brief, and `committed_rows` is gone.
 
 (d) **A weekly report** (`weekly_report.py`, `launchd/com.spark-ioc-feed.weekly.plist`).
 
@@ -1375,7 +1398,8 @@ second. One whois connection a week. No reputation lookups beyond today's.
    (D14). The 2026-10-31 daily check had died on a socket timeout.
 10. Done 2026-11-30: the news check runs once a week, on Sundays at 06:30, for about a sixth
     of the daily cost; its 40-lookup cap per run is part of item 4's tuning (D15).
-11. Designed and approved by the owner 2026-12-08: live alerts only for what got through,
-    outbound hits at 5+ engines added to the feed, the morning brief only when needed, and a
-    weekly report of every inbound attempt on Sundays (D16). The build plan is
-    `docs/superpowers/plans/2026-12-08-d16-alerts-weekly.md`; not built yet.
+11. Designed and approved by the owner 2026-12-08, built in the worktree `d16-alerts-weekly`:
+    live alerts only for what got through, outbound hits at 5+ engines added to the feed, the
+    morning brief only when needed, and a weekly report of every inbound attempt on Sundays (D16).
+    The build plan is `docs/superpowers/plans/2026-12-08-d16-alerts-weekly.md`; merging, installing
+    the weekly LaunchAgent and the wiki change follow the owner's word.

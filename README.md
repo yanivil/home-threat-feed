@@ -210,9 +210,12 @@ that stream into checked indicators:
    gzips a day's file once it is a week old and removes it after 180 days; `spark_logs.py`
    reads the compressed days like the plain ones.
 2. **`spark_logs.py`** reads the capture and sorts what it finds into two kinds:
-   - **outbound**: names (or addresses) that LAN devices connected to. Hits are **reported,
-     never added**, with the devices that reached them, because an outbound hit means a
-     device needs looking at.
+   - **outbound**: names (or addresses) that LAN devices connected to. A hit flagged by 5 or
+     more engines (`OUTBOUND_ADD_MIN`) is **added** to the feed, labelled
+     `Outbound destination - Spark syslog`; one flagged by fewer is only **reported**. Either
+     way the run lists the devices that reached it, because an outbound hit means a device
+     needs looking at. Whatever keeps a destination from a lookup (the vendor suffixes,
+     `syslog/allow.txt`, shared platforms) keeps it from the feed too.
    - **inbound**: public addresses that probed the WAN. With `--check`, those the reputation
      service flags (5+ engines) are added to the feed, labelled `Inbound probe of WAN - Spark syslog`.
 
@@ -260,8 +263,8 @@ for you and pushes what it adds.
 `daily_check.sh` does the whole round once: `git pull`, then `spark_logs.py --days 2 --check`
 with the script's own defaults, then a commit of `spark-ioc-feed.csv` (and nothing else) and a
 push when rows were added. It holds the feed lock that it shares with the Telegram bot from
-before the pull until right after the push, and ends by sending the morning brief; see
-"Telegram" below. `launchd/com.spark-ioc-feed.daily.plist` runs it every morning at 07:30 local
+before the pull until right after the push, and ends by sending the morning brief when there
+is something to say; see "Telegram" below. `launchd/com.spark-ioc-feed.daily.plist` runs it every morning at 07:30 local
 time.
 
 1. Store the key once in the login Keychain. Both scripts fall back to it when `VT_API_KEY`
@@ -278,16 +281,17 @@ time.
 
 3. If the repository lives on an external disk, grant Full Disk Access once to the Command
    Line Tools' `Python.app` (System Settings → Privacy & Security → Full Disk Access → `+`,
-   then ⌘⇧G and the path in the plist's `ProgramArguments`). All four plists (the receiver, the
-   daily check, the news check, the Telegram bot) run their job through that binary because macOS denies
+   then ⌘⇧G and the path in the plist's `ProgramArguments`). All five plists (the receiver, the
+   daily check, the news check, the Telegram bot, the weekly report) run their job through that binary because macOS denies
    `/usr/bin/python3` and `/bin/bash` on external volumes
    without prompting; `docs/system-design.md`, decision D1, has the details.
 
 - Everything a run prints goes to `~/Library/Logs/spark-ioc-feed/daily-check.log`, with a timestamped line for
-  each step. **Outbound hits are only reported there**, as
-  `OUTBOUND HIT <destination> (<ratio>) reached by <devices>`, and raise a macOS notification
-  titled "Spark IoC feed" (allow notifications from Script Editor if macOS asks the first time).
-  Nothing else records them, so glance at the log now and then.
+  each step. **Outbound hits are logged there**, as
+  `OUTBOUND HIT <destination> (<ratio>) reached by <devices> added` (5+ engines: the row joined
+  the feed) or `... reported` (fewer: not added), and raise a macOS notification titled "Spark
+  IoC feed" (allow notifications from Script Editor if macOS asks the first time). Each one is
+  also appended to `syslog/alerts.jsonl` and goes into the morning brief.
 - Two days of capture are read because at 07:30 today's file holds only a few hours;
   `syslog/checked.json` keeps yesterday's indicators from being looked up twice. The default
   400 lookups take under two hours, fine for a morning job, and leave 100 of the free key's
@@ -303,21 +307,25 @@ time.
   message (`on this Mac (uncommitted changes)` instead of `on main` when the bad row is a hand
   edit here that the bot refused to commit); rows the check wrote that fail stay uncommitted and
   the brief's ERRORS line names the problem. Fix `spark-ioc-feed.csv` and the next run goes on.
-- Every run ends with one Telegram message. A run that fails after the check (the commit or the
-  push) sends the brief with the failure among its errors; one that fails before it (the lock,
-  `syslog/`, the pull) sends one line, `Daily check failed: <reason>`; and when the brief itself
-  cannot be sent, that line follows it as `Daily check failed: the morning brief was not sent
-  (spark_brief.py exited N)`. Without a bot token or chat id these are printed in the log.
+- A run sends a Telegram message only when something got through or the system needs attention
+  ("The morning brief" below); otherwise it logs `Nothing got through; no brief sent.` and
+  sends nothing. A run that fails after the check (the commit or the push) sends the brief with
+  the failure among its errors; one that fails before it (the lock, `syslog/`, the pull) sends
+  one line, `Daily check failed: <reason>`; and when the brief itself cannot be sent, that line
+  follows it as `Daily check failed: the morning brief was not sent (spark_brief.py exited N)`.
+  Without a bot token or chat id these are printed in the log.
 - By hand with other settings: `DAYS=3 MAX_LOOKUPS=50 bash daily_check.sh`.
 
 ## Telegram: alerts, the morning brief and sending indicators
 
 `telegram_bot.py` is the part of the system you talk to from your phone. Its watcher
 (`capture_watcher.py`, a thread of the bot) follows today's capture and messages you within a
-minute or two when a LAN device reaches something in the feed, or when the gateway's Threat
-Prevention prevents, drops, rejects, blocks or detects something on traffic with a public
-address; every morning the daily check sends you a brief of the previous day through the same
-bot; and indicators you send it are checked against a reputation service, and the flagged ones
+minute or two when something got through the gateway (a LAN device reaching something in the
+feed, or a Threat Prevention detection the gateway let pass) or when a LAN device called a
+known-bad host and the gateway blocked the call; the daily check sends you a brief of the
+previous day through the same bot, but only when something got through or the system needs
+attention; once a week it sends a report of every inbound attempt the gateway blocked; and
+indicators you send it are checked against a reputation service, and the flagged ones
 added to the feed, committed and pushed. Only your own private chat with the bot is served: a message from
 any other chat, a group you are in included, is ignored (and logged, once a day per chat). The
 bot runs on this Mac as the LaunchAgent `com.spark-ioc-feed.telegram` and logs to
@@ -387,14 +395,16 @@ Then check it end to end, and tick each line:
   `Add 1 indicator sent from Telegram: bot test`, and the commit is on GitHub.
 - [ ] Append a crafted line to today's capture for a LAN device reaching that indicator (this
   one is for a domain; for an IP put it in `dst` instead of using `destination_domain_name`).
-  Within a minute an alert arrives, and after it the attacker note:
+  A feed hit is held for a minute; then an alert arrives (`Blocked, check this device:`, since the
+  line is a `drop`), and after it the attacker note:
   ```
   printf '%s Action="drop" inzone="Internal" outzone="External" service_id="HTTPS" src="192.168.1.50" dst="104.18.32.47" proto="6" destination_domain_name="<the test domain>" ProductName="VPN-1 & FireWall-1"\n' "$(date +%Y-%m-%dT%H:%M:%S)" >> syslog/spark-$(date +%F).log
   ```
 - [ ] `/sources` sends yesterday's probing sources as a text file (or says there are none).
-- [ ] `launchctl start com.spark-ioc-feed.daily` and the brief arrives when the run ends, which
-  with the default 400 lookups can be up to about two hours later (`MAX_LOOKUPS=20 bash
-  daily_check.sh` is a shorter run by hand). Do the steps above first: until its push the daily
+- [ ] `launchctl start com.spark-ioc-feed.daily`; the run takes up to about two hours with the
+  default 400 lookups (`MAX_LOOKUPS=20 bash daily_check.sh` is a shorter run by hand). A brief
+  arrives only if something got through or the system needs attention; otherwise the log ends
+  with `Nothing got through; no brief sent.` Do the steps above first: until its push the daily
   check holds the feed lock and the bot will not add indicators.
 - [ ] Kill the bot's process id (`kill <pid>`, the number `launchctl list | grep telegram`
   shows); a few seconds later the same command shows a new one, because launchd restarts the
@@ -493,37 +503,56 @@ What to expect of an addition:
 
 ### Alerts
 
-Two things alert, each as one message:
+An alert means something got through, or a device of yours called a known-bad host. Each is one
+message, and it starts with its verdict:
 
-- **A LAN device reached something in the feed**, by its name or by its address:
+- **`Got through:`** a LAN device reached something in the feed, by its name or by its address,
+  and nothing stopped it; or Threat Prevention detected something on traffic with a public
+  address and let it pass (Action `detect`):
   ```
-  13:05:17 — 192.168.1.50 tried to reach c2.example.net (MuddyWater - confirmed 2026-10-01) — drop; 1× today
+  13:05:17 — 192.168.1.50 reached c2.example.net (MuddyWater - confirmed 2026-10-01) — accept; 1× today
   ```
   That is the time, the device, the feed member with its row's COMMENT, what the gateway did
-  with the connection (`drop`, `accept`, ...), and how many times that device has reached that
-  indicator today.
-- **Threat Prevention acted** (Anti-Malware, Anti-Virus, Anti-Bot, IPS or SmartDefense, Threat
-  Emulation):
+  with the connection, and how many times that device has reached that indicator today.
+- **`Blocked, check this device:`** a LAN device called a known-bad host and the gateway
+  stopped the call, so the block worked but the device may be infected. Either a feed member
+  (`... tried to reach c2.example.net (...) — drop; 1× today`), or a Threat Prevention block
+  (`prevent`, `drop`, `reject` or `block`) by the Anti-Bot, Anti-Virus, Anti-Malware or Threat
+  Emulation blade of a connection from a LAN address to a public one:
   ```
   10:02:11 — Threat Prevention: Anti-Bot Trojan.Win32.Agent.C2 from 192.168.1.50 to 203.0.113.70 — prevent
   ```
-  A Threat Prevention row alerts only when its Action, whatever its case, is `prevent`, `drop`,
-  `reject`, `block` or `detect`, and one of its two addresses is public. A blank Action,
-  `monitor`, `accept`, `inspect` and any other, and rows between two LAN addresses, are counted
-  in the morning brief and raise no alert. So is an inbound row whose source is already in the
-  feed, whatever the protection, or that the gateway blocked by an IP-reputation verdict on the
-  source alone (no named protection): known scanners, hundreds a day, nothing new to say. Text from the capture (the protection, the action,
-  the services, a source or destination that is not an address) reaches an alert or a note on
-  one line of at most 100 characters, without control, bidi or zero-width characters. The
-  Spark's system log lines never alert.
+
+Everything else the gateway blocked is not an alert: blocked probes of the WAN, and a protocol
+anomaly (IPS, SmartDefense) on outbound traffic. The morning brief leaves them out too; the
+weekly report counts the inbound ones. A Threat Prevention row with a blank Action, `monitor`, `accept` or `inspect`, and rows
+between two LAN addresses, raise nothing. Neither does an inbound row whose source is already in
+the feed, or that the gateway blocked by an IP-reputation verdict on the source alone (no named
+protection): known scanners, hundreds a day, nothing new to say. Text from the capture (the
+protection, the action, the services, a source or destination that is not an address) reaches an
+alert or a note on one line of at most 100 characters, without control, bidi or zero-width
+characters. The Spark's system log lines never alert.
+
+**The one-minute hold.** The capture logs the access rule's `accept` for a connection that
+Threat Prevention then blocks, so a lone `accept` proves nothing. A feed hit is therefore held
+for 60 seconds (`FEED_HOLD`) before it is sent. If a blocking row from the same device to the same
+destination address arrives within the minute, even one that names the target differently (a host
+name in one row, its address in the other), the alert says `Blocked, check this device`;
+otherwise `Got through`. An alert is thus a minute late by design. When the bot stops during a
+hold (a restart, a reboot) the held hits go out at once as `Got through`, the cautious side, and
+are never lost.
+
+Every alert is also appended, as it goes out, to `syslog/alerts.jsonl` (private, like all of `syslog/`): one
+JSON line with its time, kind (`through` or `blocked`), device, indicator and action, for the weekly
+report. The daily check appends its outbound hits to the same file (kind `added` or `reported`,
+with the engine count).
 
 The same pair alerts at most once an hour (a detection's pair is its source, destination and
 protection). At most ten alerts go out in any ten minutes. The first one over that is replaced
 by `Alert cap reached: further alerts in the next 10 minutes are counted, not sent`, and when
 those ten minutes are over one message says `N alerts suppressed between HH:MM and HH:MM:` and
 lists what they were, one `<device> → <indicator>, <action>` a line, ten at most, then `… and M
-more`: the brief does not count every one of them (a feed hit logged only as a firewall row is
-in it nowhere).
+more`.
 
 The watcher saves its place in today's capture after each pass (`syslog/watcher-offset.json`).
 After a restart on the same day it counts the lines up to that place without alerting and alerts
@@ -551,32 +580,82 @@ is measured rather than guessed.
 
 ### The morning brief
 
-`daily_check.sh` sends it as its last step, after the push and even when the check stopped early,
-so it reports what that run did; a run that fails after its check sends it with the failure among
-its errors, and one that fails before sends `Daily check failed: <reason>` instead. It is one
-message about the previous day, with these sections (a section with nothing in it is left out):
+`daily_check.sh` runs it as its last step, after the push and even when the check stopped early,
+so it reports what that run did. It sends a message only when something got through or the
+system needs attention:
 
-- the title and a totals line: probes dropped and from how many sources, Threat Prevention
-  detections, sources sent to block, outbound hits;
-- `SENT TO BLOCK`: the sources the run added, with their engine ratio and how often they
-  probed;
-- `OUTBOUND HIT`: LAN devices that reached a flagged destination;
-- `THREAT PREVENTION`: the detections counted per blade;
-- `TOP PROBING SOURCES`: the ten busiest, with `(in feed)` where the feed has them, and how many
-  more there were;
-- `INDICATORS ENTERED`: rows added since the last brief, from the Spark's logs, from news, by
-  hand (Telegram or `--trusted`), and other;
+- an outbound hit, added to the feed or only reported;
+- an `ERROR` line (a failed push, a lint failure), a lookup quota stop, or a stop because the
+  reputation service did not answer;
+- no capture file for the day before, which means the receiver was down.
+
+A single failed lookup (`error (HTTP 500)`, one `unreachable`) sends nothing; the weekly report
+counts it. On any other morning the run logs `Nothing got through; no brief sent.` and sends
+nothing, and the delivery marker still moves on. A run that fails before the check sends
+`Daily check failed: <reason>` instead. When it is sent, the brief is one message about the
+previous day: a title, one line for each device that reached an outbound hit, the errors, and a
+footer.
+
+- `Got through: <device> reached <indicator> (<n> engines flag it). Added to the feed; the
+  gateway blocks it from its next fetch, within 30 minutes. Check that device.` for a hit that
+  joined the feed (5+ engines);
+- `Possibly bad: <device> reached <indicator> (<n> engines flag it). Not added. Check that
+  device if the name is unfamiliar.` for one flagged by fewer;
 - `ERRORS`: `no syslog capture for <day>` first when the receiver wrote nothing that day, then
   the run's error lines, five at most, then a count;
-- `System log: N lines` when the Spark forwarded system logs that day;
 - a last line: lookups used of 500, the next re-check date, and the error count.
 
-Each source sent to block then gets its attacker note as a message of its own. When there is no
-bot token or chat id in the Keychain the brief is printed in the daily check's log instead
+Each indicator added then gets its attacker note as a message of its own; the possibly-bad ones
+do not. The counts that the brief used to carry (probes, sources sent to block, the blade
+counts, the busiest sources, the rows entered) are in the weekly report. When there is no bot
+token or chat id in the Keychain the brief is printed in the daily check's log instead
 (`~/Library/Logs/spark-ioc-feed/daily-check.log`). `syslog/last-brief.json` records the feed
-commit a delivered brief covered, so the next one counts the rows committed since and none
-twice. `python3 spark_brief.py` prints yesterday's brief by hand (`--date YYYY-MM-DD` for another
-day).
+commit a delivered brief, or a quiet morning, covered. `python3 spark_brief.py` prints
+yesterday's brief by hand, or the quiet line (`--date YYYY-MM-DD` for another day).
+
+### The weekly report
+
+Every Sunday at 09:30 `weekly_report.py` sends one Telegram message about every inbound attempt
+the gateway blocked. Its week runs Sunday to Saturday: the seven capture days ending the
+Saturday before the run. It holds:
+
+- the verdict: `Nothing got through. No device reached a listed address.`, or one line each for
+  what got through (an alert or an outbound hit added to the feed), what was blocked from a LAN
+  device (check it), and what was only reported, each with its count and days;
+- the totals: attempts blocked and distinct addresses;
+- `What they tried`: a table of the biggest services (telnet, SSH, RDP, ping, recorders and so
+  on), bad-reputation blocks, the busiest port with no name, and everything else;
+- `Where from`: the top countries and busiest networks;
+- `Who`: `Named attacker group: none found` (nothing the system can read names a group),
+  research scanners as a share, and a Mirai-type pattern note when addresses tried telnet
+  or the recorder port; everything else is unattributed;
+- the busiest addresses, the feed's rows added and removed that week, how many of the seven daily
+  checks finished and what stopped the rest, and any day with no capture.
+
+Its sources: the week's capture (`syslog/spark-YYYY-MM-DD.log`, plain or compressed), the
+alerts record `syslog/alerts.jsonl`, the daily check's log, and the feed's git history. Countries
+and networks come from Team Cymru's bulk whois (one query, TCP 43, free, no key); when it cannot
+be reached the report says so and goes on. It counts inbound blocks only, leaving out the
+house's own WAN address. Unlike every other message of the bot, it is sent as Telegram HTML
+(`parse_mode` HTML), so that its tables can be monospace; every value from the capture is
+escaped. It takes no lock and writes nothing but the message and its log. The design is
+`docs/system-design.md`, D16.
+
+Setting it up, once: the bot token and chat id in the Keychain ("Setting it up" under
+"Telegram: alerts, the morning brief and sending indicators" above), then install the agent
+(edit the two paths in the plist first if the repository lives elsewhere). It runs through the
+same `Python.app` as the other agents, so the Full Disk Access grant covers it:
+
+```
+cp launchd/com.spark-ioc-feed.weekly.plist ~/Library/LaunchAgents/
+launchctl load ~/Library/LaunchAgents/com.spark-ioc-feed.weekly.plist
+launchctl start com.spark-ioc-feed.weekly      # run it now instead of waiting for Sunday 09:30
+```
+
+`python3 weekly_report.py` alone prints the report without sending it (`--send` posts it). A run
+missed while the Mac slept happens on wake; one missed while it was off is skipped, and
+`launchctl start` makes it up. The log is `~/Library/Logs/spark-ioc-feed/weekly-report.log`; if
+the report cannot be built, one line says `Weekly report failed: <error>; see weekly-report.log`.
 
 ### Quotas
 
@@ -608,7 +687,8 @@ read as its answer (`no record`, or for GreyNoise `GreyNoise: no record (not obs
   check has been writing the feed for N minutes" and a daily check in that window waits and
   fails. `rmdir syslog/.feed-lock` clears it by hand.
 - An alert Telegram refuses (an outage, a rate limit) is logged in the bot's log and not sent
-  again; the morning brief's counts still include the event.
+  again; it is still in `syslog/alerts.jsonl`, which records an alert as it goes out, so the
+  weekly report counts it.
 
 ### Rotating the logs
 
@@ -694,7 +774,7 @@ What a run does:
   over a lock older than three hours), `git pull`, `feed_lint.py`, the lookups, `feed_lint.py`
   again, a commit of `spark-ioc-feed.csv` only, `Add N indicators from news <date>`, a push, and
   the lock is given back. A day with no candidates takes no lock and ends.
-- It sends no brief: the 07:30 daily check's brief counts its rows as `from news`.
+- It sends no brief; the weekly report counts the feed's rows added that week, news rows among them.
 - Everything is logged to `~/Library/Logs/spark-ioc-feed/news-check.log`: the agent's one
   `news usage: input=N output=N searches=N fetches=N seconds=N` line (what the call cost; the
   design budgets about $0.80 a run, $25 a month), `N candidates for lookup from M named

@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
-"""Weekly report of the inbound blocks (D16), counting and network-lookup half.
+"""Weekly report of the inbound blocks (D16), run by the Sunday LaunchAgent.
 
 Reads the week's daily capture files (syslog/spark-YYYY-MM-DD.log, plain or .gz) and counts the
-inbound rows the gateway blocked: how many, from which sources, against which ports. Resolves the
-sources' networks with Team Cymru's bulk whois (one query, TCP 43). It sends nothing and writes
-nothing; the rendering and the Telegram message are added separately.
+inbound rows the gateway blocked: how many, from which sources, against which ports. The week is
+the seven capture days ending the Saturday before the run (Sunday to Saturday). Resolves the
+sources' networks with Team Cymru's bulk whois (one query, TCP 43), adds the week's lines of
+syslog/alerts.jsonl, the feed's changes and the daily checks' outcome, renders one Telegram HTML
+message (render) and, with --send, posts it. It takes no lock and writes nothing but the message.
 """
 import argparse
 import html

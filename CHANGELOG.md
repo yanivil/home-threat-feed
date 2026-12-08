@@ -5,6 +5,16 @@ All notable changes to this feed are recorded here.
 ## [Unreleased]
 
 ### Added
+- A weekly report (`weekly_report.py`, LaunchAgent `com.spark-ioc-feed.weekly`, Sundays 09:30):
+  one Telegram message (HTML) about every inbound attempt the gateway blocked in the seven
+  capture days ending the Saturday before, Sunday to Saturday: what got through, the totals,
+  what they tried, where from (country and network through Team Cymru's bulk whois), research
+  scanners and Mirai-type patterns, the feed's changes and how many daily checks finished. It
+  names no attacker group, because nothing the system reads does. See the README, "The weekly
+  report", and `docs/system-design.md`, D16.
+- `syslog/alerts.jsonl`: one JSON line for each live alert sent and each outbound hit the daily
+  check found (time, source, kind, device, indicator, action, engines), private like the rest of
+  `syslog/`. The weekly report reads it.
 - `LICENSE` (MIT, for the code) and `LICENSE-DATA` (CC0 1.0, for `spark-ioc-feed.csv`,
   `unifi-blocklist.txt` and any list derived from the CSV); the README's "License" section
   says which covers what. Until now the repository carried no license and no warranty
@@ -42,6 +52,21 @@ All notable changes to this feed are recorded here.
   reply names the line to fix. See the README, "Format", and `docs/system-design.md`, D8.
 
 ### Changed
+- Live alerts cover only what got through the gateway: a LAN device reaching a feed member, or a
+  Threat Prevention detection the gateway let pass (`Got through:`), plus a LAN device's call to a
+  known-bad host that an Anti-Bot, Anti-Virus, Anti-Malware or Threat Emulation block stopped
+  (`Blocked, check this device:`). Every other blocked row, inbound probes and protocol anomalies
+  included, no longer alerts; the weekly report counts them. A feed hit is held 60 seconds, so a
+  connection that Threat Prevention then blocks is not reported as having got through; a hold cut
+  short by a restart goes out as `Got through`. Design D16.
+- An outbound hit flagged by 5 or more engines is added to the feed (label `Outbound destination -
+  Spark syslog <day>`) instead of only reported; one flagged by fewer is still only reported. The
+  run log's line ends `added` or `reported`. Design D16.
+- The morning brief is sent only when something got through (an outbound hit) or the system needs
+  attention (an error, a quota or unreachable stop, no capture for the day); a single failed
+  lookup sends nothing, and a quiet run logs `Nothing got through; no brief sent.` The brief now
+  holds one line per outbound hit, the errors and a footer; its counts, sources and indicator
+  sections moved to the weekly report. Design D16.
 - The news check runs once a week, on Sundays at 06:30, instead of every morning: its
   LaunchAgent gains `Weekday` 0. It already reads the last seven days of reporting, so the
   week stays covered. See `docs/system-design.md`, D15.

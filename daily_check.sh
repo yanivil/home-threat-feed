@@ -12,20 +12,26 @@
 #                          (persistent inbound sources first, then the busiest recurring outbound
 #                          addresses, then outbound names, a family of hosts as its apex; see its
 #                          --help for the thresholds and caps); an outbound hit at 5+ engines is
-#                          added to the feed, the rest are only reported
+#                          added to the feed, the rest are only reported; each hit is also
+#                          appended to syslog/alerts.jsonl
 #   4. git commit + push   spark-ioc-feed.csv only, when the check added rows, after feed_lint.py
 #                          passed it again; a feed that fails stays uncommitted
-#   5. spark_brief.py      send the morning brief to Telegram: yesterday's attack attempts, the rows
-#                          this run added, the system's health (it is printed here when there is no
-#                          bot token); sent only when something got through (an outbound hit) or
-#                          failed, even when the check stopped early; never fails the run
-# A run that finds nothing to report sends nothing to Telegram (and logs it). A run that finds an
-# outbound hit or fails still sends the brief, with the failure among its errors (once the check has
-# run); a run that fails before the check sends its one-line "Daily check failed: <reason>"; a brief
-# that cannot be sent is followed by that notice too.
+#   5. spark_brief.py      send the morning brief to Telegram (it is printed here when there is no
+#                          bot token), even when the check stopped early; never fails the run. It
+#                          is sent only when spark_brief.alarms() or an outbound hit calls for it:
+#                          an outbound hit in the run's output (added to the feed, or only
+#                          reported), an ERROR line, a lookup quota stop, a stop because the
+#                          reputation service did not answer, or no capture file for the day
+#                          before (the receiver was down). A single failed lookup (one
+#                          "error (HTTP 500)" or one "unreachable") sends nothing.
+# A run that has nothing to say sends nothing to Telegram and logs "Nothing got through; no brief
+# sent." A run that finds an outbound hit or fails still sends the brief, with the failure among its
+# errors (once the check has run); a run that fails before the check sends its one-line "Daily check
+# failed: <reason>"; a brief that cannot be sent is followed by that notice too.
 # The VirusTotal key comes from VT_API_KEY or the login Keychain (see vt_check.api_key). Everything
 # is printed with a timestamp; the LaunchAgent sends it to ~/Library/Logs/spark-ioc-feed/daily-check.log.
-# Outbound hits below 5 engines are only reported there (plus a macOS notification), never added.
+# An outbound hit below 5 engines is not added to the feed. It is logged as "OUTBOUND HIT ... reported"
+# (plus a macOS notification) and appears in the brief as "Possibly bad".
 # Exit status: 0 all good, otherwise something failed and the log says what. A commit that could
 # not be pushed stays local and is pushed by the next run.
 #
