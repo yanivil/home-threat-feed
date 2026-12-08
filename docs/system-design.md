@@ -1102,6 +1102,211 @@ leaves two weeks between runs; `launchctl start com.spark-ioc-feed.news` makes i
 **Outcome.** Built 2026-11-30 in a worktree, test-first (the plist test now asks for
 `Weekday` 0); the installed LaunchAgent is replaced and reloaded after the merge.
 
+### D16. Live alerts only for what got through; one weekly report of every attempt (requested 2026-12-08)
+
+**Request.** The owner gets too many alerts about attacks the gateway had already blocked. They
+want a Telegram message only when an attack was not blocked, with its indicator then added to
+the feed. Once a week they want a report of every attempt: what was blocked, where it came from,
+and whether an attacker group is behind it. Asked about the morning brief, they chose "only
+when needed". Shown two mockups of the weekly report, they chose one plain chat message over a
+designed page sent as a file.
+
+**Findings** (the capture of 2026-10-28 to 2026-12-07, replayed through the live rule).
+- The live rule (D6 as narrowed by D13) matched 20,613 rows over the six weeks, 184
+  source-destination-protection pairs a day in all. Every one carried a blocking action. In
+  the last week alone it matched 3,110 rows, again all blocked. Those alerts are the noise the
+  owner means.
+- Not one Threat Prevention row had the action `detect`. The rows the gateway let pass
+  (`monitor`, `accept`, blank) were benign: a protocol monitor on an OS vendor's safe-browsing
+  lookups, a header-spoofing accept on TV streaming CDNs, and the anti-virus blade monitoring OS
+  update downloads. No LAN device reached a feed member (0 rows), and no inbound connection was
+  ever accepted.
+- The blocked outbound detections of the last week were all protocol anomalies, none from the
+  Anti-Bot or anti-malware blades. One LAN computer's public DNS resolver sent an oversized
+  answer 3,062 times. Two phones sent oversized pings and one sent a malformed packet.
+- Since 2026-10-28 the daily check has found three outbound hits, meaning destinations a LAN
+  device reached that the reputation service flags. One phone reached two of them, flagged by 9
+  and 10 engines. The third, a large web portal flagged by 3, is very likely a false positive.
+  By design these were reported and never added.
+- The gateway's inbound blocks carry no attribution. The reputation blocks name no family,
+  attack, campaign or country, and their confidence is 0. Team Cymru's bulk whois resolved all
+  17,634 sources of the week in one query, in seconds (port 43, free, no key), giving country,
+  AS number and network name. Shodan's InternetDB knew nothing of the busiest sources.
+- The week of 2026-12-01 to 12-07, with the house's own WAN address left out, had 291,273
+  inbound blocks from 17,634 addresses: 266,693 firewall drops, 24,543 reputation blocks and 37
+  other Threat Prevention drops. TCP 31402, a port no common program uses, took 173,482 of them
+  from 1,939 cloud hosts. Telnet came from 916 addresses, and the XMEye-type recorder port 34567
+  from 34. By network, the top sources were Alibaba, Tencent, Korea Telecom and two research
+  scanners (Modat and ONYPHE, 8% together). No source named an attacker group.
+
+**Approaches.**
+
+*Where the weekly report runs.*
+- **Chosen: a script and job of its own.** `weekly_report.py` runs from a Sunday LaunchAgent. It
+  reads the week's capture itself (about 30 s), and a failure in it leaves the daily check
+  untouched.
+- Rejected: a step at the end of the Sunday daily check. It means fewer jobs, but that run
+  already holds the feed lock for about 100 minutes and died once (D14). A report fault would
+  cost the check, or the other way round.
+- Rejected: a bot command only. The owner asked for a report every week, unasked.
+
+*What says who is behind it.*
+- **Chosen: Team Cymru's bulk whois only**, plus two fixed lists in the code: known research
+  scanners by AS number, and port patterns that match a botnet family's spreading behaviour. It
+  is free, has no key and no quota, and covers every address. It names no group, so the report
+  never names one either.
+- Rejected for now: GreyNoise's community lookups for the busiest ten. They label known scanners
+  and sometimes name them, but need a key and have a small daily allowance.
+- Rejected: a Claude-written paragraph. It costs a few cents a week and tends to name groups
+  with no evidence behind the name.
+
+**Decision.**
+
+(a) **Live alerts fire only for what got through** (`capture_watcher.py`).
+- A Threat Prevention detection alerts only when the gateway let it pass: `ALERT_ACTIONS`
+  becomes `{"detect"}`.
+- A feed alert (a LAN device reaching a feed member) waits `FEED_HOLD` (60 s, our call) before it
+  is decided. The capture logs the access rule's `accept` for a connection that Threat
+  Prevention then blocks, so a lone `accept` row proves nothing. If a blocking row (`prevent`,
+  `drop`, `reject`, `block`) for the same device and destination arrives within the hold, the
+  alert is `Blocked, check this device:` (the owner's rule below; a device calling a listed host
+  is the signal, whichever blade stopped it). Otherwise it is `Got through:`. A connection gets
+  through in the window between a row's commit and the gateway's next fetch of the feed, which is
+  up to 30 minutes. The hold costs a true alert a minute. The six weeks held no feed-member row,
+  so the pairing is untested on real data; the tests replay both orders.
+- A passed detection's alert starts `Got through:`.
+- D13's quieting of inbound reputation verdicts and of feed members stays. With blocked rows
+  gone it rarely matters, but it costs nothing. The cooldown, the alert cap and the note cap are
+  unchanged.
+- One kind of blocked row still alerts live, on the owner's word (2026-12-08): an outbound
+  detection from a `NOTE_BLADES` blade (Anti-Bot, Anti Virus, Threat Emulation, Anti Malware)
+  whose source is a LAN device. The block stopped the call, but the device calling a known-bad
+  host may already be infected. Its alert starts `Blocked, check this device:` and keeps its
+  note on the destination. A blocked protocol anomaly (SmartDefense, IPS) on outbound traffic
+  stays quiet. There were none of these in the last week; the outbound blocks were all of that
+  quiet kind.
+- Each alert of either kind that the watcher sends is appended to `syslog/alerts.jsonl`, one JSON
+  line with time, kind, device, indicator and action, for the weekly report. The file is
+  private, like everything under `syslog/`.
+
+(b) **An outbound hit flagged by 5 or more engines joins the feed** (`spark_logs.check`).
+- The outbound lookups still run as a dry run, so the cache and the report stay as they are.
+- A hit with at least `OUTBOUND_ADD_MIN` (5) malicious engines, for an address or a name alike,
+  is then added through the same path as an inbound addition (`vt_check.feed_row`, `confirmed`
+  note). It carries the label `Outbound destination - Spark syslog <day>`, takes the commit's
+  `each flagged by 5+ engines` wording, and is still reported with its devices.
+- A hit flagged by 3 or 4 engines is reported only, as today.
+- What already keeps a destination from a lookup also keeps it from the feed: the allowed vendor
+  suffixes, `syslog/allow.txt`, the never-block host and the shared platforms.
+- When a family apex was looked up, the row is the apex, as looked up.
+- The run log's line becomes `OUTBOUND HIT  <indicator>  (<ratio>)  reached by <devices>  added`
+  or `…  reported`, and the brief's parser reads both.
+
+(c) **The morning brief goes out only when needed** (`daily_check.sh`, `spark_brief.py`).
+- A run sends a message only when something got through (an outbound hit, added or reported) or
+  the system itself needs attention. These are our calls:
+  - an `ERROR` line, such as a failed push;
+  - a quota stop or an unreachable stop;
+  - no capture file for the day before, meaning the receiver was down. This is the brief's own
+    health signal, and a silent morning must not hide it.
+- A single failed lookup (`error (HTTP 500)`, one `unreachable`) sends nothing. It is counted in
+  the weekly report.
+- Otherwise the run sends nothing and logs `Nothing got through; no brief sent.`
+- Each outbound hit is appended to `syslog/alerts.jsonl` like the watcher's alerts (kind `added`
+  or `reported`, with its engine count).
+- None of last week's runs would have sent a message. The week before, the seven failed pushes
+  (a lost push credential, 2026-11-24 to 11-30) would each have sent one.
+- The failure notice for a run that dies before its brief is unchanged.
+- The brief shrinks to what got through and the errors. Each hit is one line:
+  - `Got through: <device> reached <indicator> (<n> engines flag it). Added to the feed; the gateway blocks it from its next fetch, within 30 minutes. Check that device.`
+  - `Possibly bad: <device> reached <indicator> (<n> engines flag it). Not added. Check that device if the name is unfamiliar.`
+- SENT TO BLOCK, TOP PROBING SOURCES, the blade counts and INDICATORS ENTERED leave the brief
+  for the weekly report.
+- The attacker notes go only with the outbound hits that were added, not with inbound sources
+  sent to block.
+- The delivery marker advances on a quiet morning too.
+
+(d) **A weekly report** (`weekly_report.py`, `launchd/com.spark-ioc-feed.weekly.plist`).
+
+*When it runs.* Sundays at 09:30. Since 2026-12-01 the daily check has pushed by 07:55–09:00.
+The report takes no lock: it only reads four things.
+- The capture.
+- `syslog/alerts.jsonl`.
+- The daily check's log.
+- The feed's git history.
+
+It covers the seven capture days that ended on Saturday. A run the Mac missed is made up with
+`launchctl start`, like the news job.
+
+*What it counts.* Inbound blocks only: rows whose source is public and whose destination is not
+on the LAN, with blocking actions, from the firewall, reputation and other Threat Prevention
+blades. It leaves out the house's own WAN address, learned per day as `spark_logs._learn_wan_ip`
+learns it.
+
+*What it sends.* One message, in the order of the chosen mockup:
+1. Title and dates.
+2. The verdict, from the lines in `syslog/alerts.jsonl` dated within the seven days.
+   - When there are none: `Nothing got through. No device reached a listed address.`
+   - Otherwise, one line per kind with its count and days: got through, added; blocked, check
+     the device; possibly bad, not added.
+3. Totals: attempts and distinct addresses.
+4. *What they tried*: a monospace table of the biggest named services (a fixed map from port to
+   plain name: telnet, SSH, RDP, ping, recorders 34567 and so on), `Bad reputation`, the busiest
+   unnamed port, and `Everything else`.
+5. *Where from*: the top five countries as a share, and the top three networks.
+6. *Who*:
+   - `Named attacker group: none found`, which is always the case with this source. It stays a
+     line so a later source can fill it.
+   - Research scanners as a share, from `SCANNER_ASNS` (Modat, ONYPHE, Censys, Shadowserver,
+     Shodan and the like, by AS number).
+   - The botnet pattern: the number of addresses on telnet 23/2323 or the recorder port 34567,
+     with `the way Mirai-type botnets spread`.
+   - `Rest: unattributed`.
+7. *Busiest addresses*: the top four, each with its attempts and country.
+8. *Feed*: rows added and removed in the week, from the feed's git history.
+9. *Checks*: how many daily checks finished, our call on the definition.
+   - It counts the daily checks that started in the seven days before the report, from the
+     `Daily check starting` lines in `daily-check.log`.
+   - A check counts as finished when it reached its brief step: a brief was sent or `Nothing got
+     through` was logged.
+   - An early stop (quota, unreachable) counts as finished, with the stop named.
+   - A check still running at 09:30 is named as running.
+   - Also listed: the week's single failed lookups, as one count.
+
+*How it formats and fails.*
+- The message goes with `parse_mode` HTML. `telegram_api.send_message` gains an optional
+  `parse_mode`; every other message stays plain text. Every string the report inserts is
+  `html.escape`d, and the tables are `<pre>` blocks.
+- The report keeps under the 4,096-character limit through its fixed row counts.
+- A whois that fails or times out leaves the country, network and scanner lines out, with
+  `Country and network lookup unavailable this week`. The report is still sent.
+
+**Anti-goals.** An alert the owner learns to ignore. A report that names a group no source
+named. A quiet morning that hides a dead job (see the known limits).
+
+**Cost.** Fewer paid calls than today. The notes go only with an added outbound hit or a
+`Blocked, check this device:` alert. The six weeks had two of the first kind and none of the
+second. One whois connection a week. No reputation lookups beyond today's.
+
+**Known limits.**
+- A quiet morning now looks the same as a morning the check never ran. Before, a missing brief
+  was itself the warning. The weekly report counts the week's finished checks, `/status` shows
+  the last one, and a run that starts and fails still sends its notice. A Mac that was off sends
+  nothing until Sunday.
+- The attribution names networks and patterns, not people. A group is named only when a source
+  names it, and Team Cymru never does.
+- An addition at 5 engines can still be a false positive for a site the household uses. The bot's
+  removal path and `allow.txt` undo it, and the morning message says what was added.
+
+**Left to the builder.**
+- The exact port-name map, the scanner AS list and the row counts that keep the message under
+  the limit.
+- How the daily check's run log tells the brief that the run had something to say.
+- The plist, copied from the news job's with `Hour` 9, `Minute` 30 and its own log.
+- Tests first, in the style of the existing modules. The whois socket and Telegram are faked.
+- The README, the CHANGELOG, section 2 above, D6's "every run ends with one Telegram message",
+  and the wiki's How-it-works page, all updated in the same build.
+
 ## 5. Operating it
 
 - Is the system up? Send `/status` to the bot first: five lines, the receiver, the last daily
@@ -1170,3 +1375,6 @@ leaves two weeks between runs; `launchctl start com.spark-ioc-feed.news` makes i
    (D14). The 2026-10-31 daily check had died on a socket timeout.
 10. Done 2026-11-30: the news check runs once a week, on Sundays at 06:30, for about a sixth
     of the daily cost; its 40-lookup cap per run is part of item 4's tuning (D15).
+11. Designed 2026-12-08, awaiting the owner's approval: live alerts only for what got through,
+    outbound hits at 5+ engines added to the feed, the morning brief only when needed, and a
+    weekly report of every inbound attempt on Sundays (D16).
