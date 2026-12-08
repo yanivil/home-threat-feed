@@ -179,10 +179,15 @@ fi
 # The brief reports what this run did, so it is composed from the run's own output ($run_log) and
 # the feed as pushed. It goes out before the check's status is judged: a morning that stopped at the
 # VirusTotal quota still reports what it added (and lists the quota stop among its errors), and a
-# quiet morning still shows the system ran. With no bot token the brief is printed here and the
-# step succeeds; it logs "Brief sent to Telegram" when it was sent. A non-zero exit (1: the brief was
+# quiet morning sends nothing (the weekly report shows the system ran). With no bot token the
+# brief is printed here and the step succeeds; it logs "Brief sent to Telegram" when it was sent. A non-zero exit (1: the brief was
 # not sent, 2: it went out but an attacker note did not) is a warning, never the run's failure; when
 # the brief did not go out, the one-line notice says so.
+# A check that died without a line of its own (killed, out of memory) must still alarm: status 1
+# prints its own stop line.
+if [ "$check_status" -ne 0 ] && [ "$check_status" -ne 1 ]; then
+    printf 'ERROR: spark_logs.py exited %s\n' "$check_status" >> "$run_log"
+fi
 briefed=1
 brief
 brief_status=$?

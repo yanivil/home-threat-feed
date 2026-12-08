@@ -135,10 +135,17 @@ def _error_lines(errors):
 
 
 def alarms(run):
-    """The error lines of `run` that call for a message: every one but a single failed lookup
-    (LOOKUP_ERROR_RE), which the next day's check retries. A quota stop and an unreachable stop
-    still alarm, through their own lines."""
-    return [line for line in run["errors"] if not LOOKUP_ERROR_RE.match(line)]
+    """The error lines of `run` that call for a message: every one but a lone failed lookup
+    (LOOKUP_ERROR_RE), which the next day's check retries. More than one failed lookup (status
+    error or unreachable) is an alarm, and all of them count. A quota stop alarms through its own
+    line."""
+    def failed_status(line):
+        found = LOOKUP_ERROR_RE.match(line)
+        return found.group(1) if found else None
+
+    several = sum(failed_status(line) in ("error", "unreachable") for line in run["errors"]) > 1
+    return [line for line in run["errors"]
+            if failed_status(line) is None or (several and failed_status(line) != "quota")]
 
 
 def render(day, run, next_due, lookups_quota=LOOKUPS_QUOTA):

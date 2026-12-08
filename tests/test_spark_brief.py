@@ -262,6 +262,13 @@ class AlarmsTest(unittest.TestCase):
             with self.subTest(line=line):
                 self.assertEqual(self.alarms(line + "\n"), [])
 
+    def test_more_than_one_failed_lookup_is_an_alarm(self):
+        for status in ("error (HTTP 500 )", "unreachable (timed out)"):
+            with self.subTest(status=status):
+                lines = [f"x.example: {status}", f"y.example: {status}"]
+
+                self.assertEqual(self.alarms("\n".join(lines) + "\n"), lines)
+
     def test_every_other_error_is_an_alarm(self):
         for line in ("2026-10-29 07:31:00 ERROR: git push failed", "Lookup quota reached; rerun tomorrow for the rest.",
                      "The reputation service did not answer; rerun tomorrow for the rest.",
@@ -399,6 +406,13 @@ class ComposeTest(unittest.TestCase):
         write_capture(self.dir, DAY, CAPTURE)
 
         self.assertIsNone(self.compose("x.example: error (HTTP 500 )\n" + LONE_TOTALS))
+
+    def test_two_failed_lookups_send_the_brief(self):
+        write_capture(self.dir, DAY, CAPTURE)
+
+        text = self.compose("x.example: error (HTTP 500 )\ny.example: error (HTTP 500 )\n" + LONE_TOTALS)
+
+        self.assertIn("ERRORS\n  2 lookups: error (HTTP 500 )\n", text)
 
     def test_each_alarm_sends_the_brief(self):
         write_capture(self.dir, DAY, CAPTURE)

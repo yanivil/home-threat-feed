@@ -54,6 +54,8 @@ def main():
     for i in range(int(os.environ.get("STUB_OUTBOUND", "0"))):
         print(f"OUTBOUND HIT  bad{i}.example  (Domain 7/94 malicious)  reached by 10.0.0.{i}  reported")
     print("Added to the feed: 0  clean: 1  unknown to the service: 0  left for another day: 0")
+    if os.environ.get("STUB_EXIT") == "1":  # the real script's own stop line
+        print("Lookup quota reached; rerun tomorrow for the rest.")
     sys.exit(int(os.environ.get("STUB_EXIT", "0")))
 
 
@@ -352,12 +354,29 @@ class DailyCheckTest(unittest.TestCase):
         self.assertNotIn("Spark brief —", proc.stdout)
         self.assertTrue((self.repo / "syslog" / "last-brief.json").exists(), "a quiet morning advances the marker too")
 
+    def write_yesterdays_capture(self):
+        capture = self.repo / "syslog" / f"spark-{date.today() - timedelta(days=1):%Y-%m-%d}.log"
+        capture.parent.mkdir(exist_ok=True)
+        capture.write_text("a line\n")
+
     def test_the_brief_is_sent_even_when_the_check_stopped_at_the_quota(self):
+        self.write_yesterdays_capture()
+
         proc = self.run_script(STUB_ADD=1, STUB_EXIT=1)
 
         self.assertEqual(proc.returncode, 1)
         self.assertIn("Spark brief —", proc.stdout)
         self.assertLess(proc.stdout.index("Spark brief —"), proc.stdout.index("exited 1"))
+
+    def test_a_killed_check_sends_the_brief_and_names_the_exit_status(self):
+        self.write_yesterdays_capture()
+
+        proc = self.run_script(STUB_EXIT=137)
+
+        self.assertEqual(proc.returncode, 1)
+        self.assertIn("Spark brief —", proc.stdout)
+        self.assertNotIn("Nothing got through", proc.stdout)
+        self.assertIn("ERROR: spark_logs.py exited 137", proc.stdout.split("Spark brief —", 1)[1])
 
     def test_a_brief_or_a_note_that_cannot_be_sent_is_a_warning_not_a_failed_run(self):
         # 1: the brief was not sent; 2: it was, an attacker note was not.
