@@ -851,6 +851,12 @@ class AlertTest(BotTestCase):
     """The watcher hands the bot each batch's alerts in one call (on_alerts); the notes go to a queue
     that a thread of their own works through."""
 
+    def raised(self, lines):
+        """What the watcher raises for `lines`: the feed hits it held for FEED_HOLD seconds, then the rest."""
+        alerts = self.bot.watcher.scan(lines)
+        self.clock.time += capture_watcher.FEED_HOLD
+        return self.bot.watcher.release() + alerts
+
     def deliver(self, items):
         self.bot.on_alerts(items)
         self.bot.note_queue.join()
@@ -865,9 +871,9 @@ class AlertTest(BotTestCase):
             return f"note on {indicator}"
 
         with patch("attacker_context.note", side_effect=slow_note):
-            self.bot.on_alerts(self.bot.watcher.scan([OUTBOUND_TO_C2]))
+            self.bot.on_alerts(self.raised([OUTBOUND_TO_C2]))
             self.assertTrue(started.wait(5))
-            self.bot.on_alerts(self.bot.watcher.scan([INBOUND_DETECTED]))
+            self.bot.on_alerts(self.raised([INBOUND_DETECTED]))
 
             self.assertEqual(len(self.tg.sent), 2, "the second alert did not wait for the first note")
             self.assertIn("Got through: 08:12:40 — Threat Prevention: Anti-Malware Scanner", self.tg.sent[1])
@@ -887,9 +893,9 @@ class AlertTest(BotTestCase):
 
         probes = [INBOUND_DETECTED.replace('src="185.1.2.66"', f'src="185.1.3.{i}"') for i in range(11)]
         with patch("attacker_context.note", side_effect=slow_note):
-            self.bot.on_alerts(self.bot.watcher.scan([OUTBOUND_TO_C2]))
+            self.bot.on_alerts(self.raised([OUTBOUND_TO_C2]))
             self.assertTrue(started.wait(5))
-            self.bot.on_alerts(self.bot.watcher.scan(probes))
+            self.bot.on_alerts(self.raised(probes))
             release.set()
             self.bot.note_queue.join()
 
@@ -908,13 +914,13 @@ class AlertTest(BotTestCase):
 
     def test_a_note_that_fails_is_logged_and_the_next_one_still_runs(self):
         with patch("attacker_context.note", side_effect=[RuntimeError("odd"), "note two"]):
-            self.deliver(self.bot.watcher.scan([OUTBOUND_TO_C2, INBOUND_DETECTED]))
+            self.deliver(self.raised([OUTBOUND_TO_C2, INBOUND_DETECTED]))
 
         self.assertEqual(self.tg.sent[-1], "note two")
         self.assertIn("the note on c2.example.net failed: RuntimeError('odd')", self.bot.status().splitlines()[-1])
 
     def test_an_alert_goes_out_then_the_context_note_on_the_indicator(self):
-        alerts = self.bot.watcher.scan([OUTBOUND_TO_C2])
+        alerts = self.raised([OUTBOUND_TO_C2])
 
         with patch("attacker_context.note", return_value="note on c2") as note:
             self.deliver(alerts)
@@ -924,7 +930,7 @@ class AlertTest(BotTestCase):
         note.assert_called_once_with("c2.example.net", self.syslog, "2026-10-28", report=telegram_bot.log)
 
     def test_an_inbound_detection_gets_the_note_on_its_source(self):
-        alerts = self.bot.watcher.scan([INBOUND_DETECTED])
+        alerts = self.raised([INBOUND_DETECTED])
 
         with patch("attacker_context.note", return_value="note") as note:
             self.deliver(alerts)
@@ -934,7 +940,7 @@ class AlertTest(BotTestCase):
         note.assert_called_once_with("185.1.2.66", self.syslog, "2026-10-28", report=telegram_bot.log)
 
     def test_an_outbound_ips_detection_that_got_through_gets_its_alert_but_no_note(self):
-        alerts = self.bot.watcher.scan([OUTBOUND_IPS, OUTBOUND_DETECTED])  # the blocked one is the brief's
+        alerts = self.raised([OUTBOUND_IPS, OUTBOUND_DETECTED])  # the blocked one is the brief's
 
         with patch("attacker_context.note", return_value="note") as note:
             self.deliver(alerts)
@@ -945,7 +951,7 @@ class AlertTest(BotTestCase):
         note.assert_not_called()
 
     def test_outbound_anti_bot_virus_and_emulation_detections_get_a_note_on_the_destination(self):
-        alerts = self.bot.watcher.scan([OUTBOUND_BOT, OUTBOUND_VIRUS, OUTBOUND_EMULATION])
+        alerts = self.raised([OUTBOUND_BOT, OUTBOUND_VIRUS, OUTBOUND_EMULATION])
 
         with patch("attacker_context.note", side_effect=lambda indicator, *a, **k: f"note on {indicator}") as note:
             self.deliver(alerts)
@@ -957,14 +963,14 @@ class AlertTest(BotTestCase):
         self.assertEqual(note.call_count, 3)
 
     def test_a_burst_sends_every_alert_before_the_first_note(self):
-        alerts = self.bot.watcher.scan([OUTBOUND_TO_C2, OUTBOUND_TO_FEED_IP, INBOUND_DETECTED])
+        alerts = self.raised([OUTBOUND_TO_C2, OUTBOUND_TO_FEED_IP, INBOUND_DETECTED])
 
         with patch("attacker_context.note", side_effect=lambda indicator, *a, **k: f"note on {indicator}"):
             self.deliver(alerts)
 
         self.assertEqual([text.split(" — ")[1] if " — " in text else text for text in self.tg.sent], [
             "192.168.2.121 tried to reach c2.example.net (MuddyWater - confirmed 2026-10-01)",
-            "192.168.2.121 tried to reach 185.1.2.7 (Vendor - added unchecked 2026-10-01)",
+            "192.168.2.121 reached 185.1.2.7 (Vendor - added unchecked 2026-10-01)",
             "Threat Prevention: Anti-Malware Scanner from 185.1.2.66 to 203.0.113.47",
             "note on c2.example.net", "note on 185.1.2.7", "note on 185.1.2.66"])
 
@@ -974,12 +980,12 @@ class AlertTest(BotTestCase):
             return "note"
 
         with patch("attacker_context.note", note):
-            self.deliver(self.bot.watcher.scan([OUTBOUND_TO_C2]))
+            self.deliver(self.raised([OUTBOUND_TO_C2]))
 
         self.assertRegex(self.err.getvalue(), r"\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} note usage: input=1 output=2")
 
     def test_an_alert_telegram_refuses_is_logged(self):
-        alerts = self.bot.watcher.scan([OUTBOUND_TO_C2])
+        alerts = self.raised([OUTBOUND_TO_C2])
         self.tg.send_message = lambda text: (_ for _ in ()).throw(telegram_api.TelegramError("Too Many Requests"))
 
         with patch("attacker_context.note", return_value="note"):

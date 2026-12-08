@@ -5,6 +5,9 @@ An alert is a LAN device reaching a member of the feed, or a Threat Prevention r
 one the gateway let through (action `detect`, ALERT_ACTIONS: "Got through"), or a LAN device's outbound
 call to a known-bad host that a malware-family blade blocked (BLOCKING_ACTIONS on a NOTE_BLADES blade:
 "Blocked, check this device"). Blocks of inbound scanners and protocol anomalies are the brief's alone.
+A feed hit is held FEED_HOLD seconds first: the capture logs the access rule's `accept` for a connection
+Threat Prevention then blocks, so the alert says "Blocked, check this device" when a blocking row for
+the same device and destination arrived within the hold, and "Got through" when none did.
 Each alert sent is recorded in alerts.jsonl beside the capture. The same pair alerts at most once an hour;
 at most ALERT_LIMIT alerts go out in ALERT_WINDOW seconds and the notes they ask for are capped
 too (NoteCap). The watcher's place in the capture is saved after each pass, so a same-day restart
@@ -26,6 +29,7 @@ import spark_logs
 
 POSITION_NAME = "watcher-offset.json"  # the watcher's place in today's capture, beside it
 COOLDOWN = 3600  # an alert on the same pair waits this long
+FEED_HOLD = 60  # seconds a feed hit waits for a blocking row of the same connection before it is sent
 WATCH_POLL = 2.0
 BATCH = 1000  # capture lines read per pass
 ALERT_LIMIT, ALERT_WINDOW = 10, 600  # alerts sent in any sliding ten minutes
@@ -236,7 +240,9 @@ class Watcher:
     blank Action, monitor, accept, any other block, the LAN-only rows and the inbound rows
     _quiet_inbound() names are left to the morning brief. Every alert sent is also appended to
     alerts.jsonl in `capture_dir` (spark_logs.append_alert, source "live"). The same pair is alerted at most once per
-    `cooldown` seconds of `clock`. Each Alert names
+    `cooldown` seconds of `clock`. A feed hit is not returned by scan(): it waits in `held` (device, target)
+    for FEED_HOLD seconds of `clock`, a blocking row of the same pair within that time making it
+    "blocked", and release() hands it over (all of them when the watcher stops). Each Alert names
     the indicator its note is about: a feed hit's, an inbound detection's source, an outbound
     Anti-Bot, Anti-Virus or Threat Emulation detection's destination. gate() holds the alerts to
     ALERT_LIMIT in ALERT_WINDOW seconds (a Notice says when the cap is reached and, once the window
@@ -259,6 +265,7 @@ class Watcher:
         self.day = None
         self.counts = Counter()  # (device, indicator) -> feed hits seen today
         self.alerted = {}  # (kind, ...pair) -> when it last alerted
+        self.held = {}  # (device, target) -> {"alert", "since", "blocked"}: feed hits waiting for a block row
         self.alert_cap = AlertCap()
         self.note_cap = NoteCap()
         self.pending = b""  # the start of a line the receiver is still writing
@@ -267,8 +274,9 @@ class Watcher:
         self.position_failed = False
         self.record_failed = False
 
-    def scan(self, lines, catch_up=False, first_line=1):
-        """The Alerts the capture `lines` raise, past the cooldown. With `catch_up` the feed hits are
+    def scan(self, lines, catch_up=False, first_line=1, late=False):
+        """The Alerts the capture `lines` raise, past the cooldown, except the feed hits: those are held
+        (see release()), `late` marking them so. With `catch_up` the feed hits are
         only counted: no Alert, and no cooldown started. A line that cannot be read in any way costs
         only itself; the pass logs how many there were and the first one's number (`first_line` is the
         number of the first of `lines`), never what they hold."""
@@ -288,12 +296,41 @@ class Watcher:
             except Exception as e:  # the alerts must not stop over one line
                 failed.append((number, type(e).__name__))
                 continue
-            if found and not catch_up and self._due(found[1]):
-                alerts.append(found[0])
+            if not found or catch_up:
+                continue
+            alert, key = found
+            if alert.kind == "feed":
+                self._hold(alert, key, late)
+            elif self._due(key):
+                alerts.append(alert)
         if failed:
             self.log(f"the watcher skipped {spark_brief._count(len(failed), 'capture line')} it could not read, "
                      f"the first at line {failed[0][0]} ({failed[0][1]})")
         return alerts
+
+    def _hold(self, alert, key, late):
+        """Hold a feed hit, or add a row to the one already held for the pair."""
+        pair = key[1:]
+        blocking = alert.action.strip().lower() in BLOCKING_ACTIONS
+        if pair in self.held:
+            held = self.held[pair]
+            if blocking:
+                held["alert"] = held["alert"]._replace(action=alert.action, entry=alert.entry)
+            held["blocked"] = held["blocked"] or blocking
+        elif self._due(key):
+            self.held[pair] = {"alert": alert._replace(late=late), "since": self.clock(), "blocked": blocking}
+
+    def release(self, force=False):
+        """The held feed hits that have waited FEED_HOLD seconds (all of them with `force`), oldest
+        first, each with its verdict: "blocked" if a blocking row came within the hold, else "through"."""
+        now = self.clock()
+        ready = sorted((pair for pair, held in self.held.items() if force or now - held["since"] >= FEED_HOLD),
+                       key=lambda pair: self.held[pair]["since"])
+        released = []
+        for pair in ready:
+            held = self.held.pop(pair)
+            released.append(held["alert"]._replace(verdict="blocked" if held["blocked"] else "through"))
+        return released
 
     def _match(self, entry):
         """(Alert, cooldown key) when the entry is worth an alert, else None."""
@@ -366,7 +403,8 @@ class Watcher:
         if alert.kind == "feed":
             label = self.feed.label(alert.indicator) or "in the feed"
             n = self.counts[alert.device, alert.indicator]
-            return f"{prefix}{at} — {alert.device} tried to reach {alert.indicator} ({label}) — {alert.action}; {n}× today"
+            what = "reached" if alert.verdict == "through" else "tried to reach"
+            return f"{prefix}{at} — {alert.device} {what} {alert.indicator} ({label}) — {alert.action}; {n}× today"
         # Every string the capture holds is clean()ed, every address checked: a forged row's text must
         # not reach the owner's chat as more than one short line.
         blade = spark_brief.BLADE_NAMES.get(entry.get("ProductName"), entry.get("ProductName"))
@@ -399,12 +437,14 @@ class Watcher:
                 if batch:
                     self._pass(handle, day, batch)
                 else:
-                    self._deliver(self.gate([]))  # the alert cap's window may clear without a new alert
+                    # a held feed hit may be due, and the alert cap's window may clear without a new alert
+                    self._deliver(self.gate(self.release()))
                     if handle is not None and self._replaced(handle):
                         handle.close()
                         handle = None
                     stop_event.wait(poll)
         finally:
+            self._deliver(self.gate(self.release(force=True)))  # a held hit is sent, not lost, on stop
             if handle is not None:
                 handle.close()
 
@@ -444,8 +484,10 @@ class Watcher:
         items = []
         for part, mode in parts:
             if part:
-                alerts = self.scan([line for line, _, _ in part], catch_up=mode == "counted", first_line=part[0][2])
+                alerts = self.scan([line for line, _, _ in part], catch_up=mode == "counted", first_line=part[0][2],
+                                   late=mode == "late")
                 items += self.gate(alerts, late=mode == "late")
+        items += self.gate(self.release())
         self._deliver(items)
         self._save(day, handle, batch[-1][1])
 

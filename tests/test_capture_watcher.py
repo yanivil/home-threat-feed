@@ -50,21 +50,27 @@ class WatcherTest(unittest.TestCase):
     def summary(self, alerts):
         return [(a.kind, a.device, a.indicator, a.action) for a in alerts]
 
+    def hit(self, lines, **kwargs):
+        """Scan feed rows, let the hold pass and return what release() hands over."""
+        self.assertEqual(self.watcher.scan(lines, **kwargs), [], "a feed hit is held, not returned")
+        self.clock.time += capture_watcher.FEED_HOLD
+        return self.watcher.release()
+
     def test_watcher_alerts_a_device_reaching_a_feed_member_once_an_hour(self):
-        alerts = self.watcher.scan([OUTBOUND_TO_C2, OUTBOUND_TO_C2])   # destination_domain_name c2.example.net, in the feed
+        alerts = self.hit([OUTBOUND_TO_C2, OUTBOUND_TO_C2])   # destination_domain_name c2.example.net, in the feed
         self.assertEqual([(a.kind, a.device, a.indicator, a.action) for a in alerts], [("feed", DEVICE, "c2.example.net", "drop")])
 
-        self.clock.time += 3599
-        self.assertEqual(self.watcher.scan([OUTBOUND_TO_C2]), [])
-        self.clock.time += 1
-        self.assertEqual(len(self.watcher.scan([OUTBOUND_TO_C2])), 1)
+        self.clock.time += 3600 - capture_watcher.FEED_HOLD - 1   # 3599 s after the first row
+        self.assertEqual(self.hit([OUTBOUND_TO_C2]), [])
+        self.clock.time += 1 - capture_watcher.FEED_HOLD
+        self.assertEqual(len(self.hit([OUTBOUND_TO_C2])), 1)
 
     def test_watcher_matches_the_address_when_the_feed_holds_the_ip(self):
-        self.assertEqual(self.summary(self.watcher.scan([OUTBOUND_TO_FEED_IP])),
+        self.assertEqual(self.summary(self.hit([OUTBOUND_TO_FEED_IP])),
                          [("feed", DEVICE, "185.1.2.7", "accept")])
 
     def test_an_address_inside_an_ip_range_row_alerts_with_the_range_label(self):
-        [alert] = self.watcher.scan([OUTBOUND_TO_RANGE])
+        [alert] = self.hit([OUTBOUND_TO_RANGE])
 
         self.assertEqual(alert.indicator, "45.155.205.233")
         self.assertIn("(Colocatel)", self.watcher.describe(alert))
@@ -72,7 +78,7 @@ class WatcherTest(unittest.TestCase):
     def test_inbound_probes_from_feed_members_are_not_alerted(self):
         probe = INBOUND_DROP.replace("109.205.211.205", "93.152.221.36")
 
-        self.assertEqual(self.watcher.scan([probe]), [])
+        self.assertEqual(self.hit([probe]), [])
 
     def test_watcher_alerts_threat_prevention_detections_not_statistics(self):
         alerts = self.watcher.scan([INBOUND_DETECTED, STATS, INBOUND_DETECTED])
@@ -184,7 +190,7 @@ class WatcherTest(unittest.TestCase):
         self.assertFalse(any(unicodedata.category(c).startswith("C") for c in text), repr(text))
 
     def test_a_feed_hit_logged_as_a_detection_gives_the_feed_alert_only(self):
-        self.assertEqual(self.summary(self.watcher.scan([FEED_HIT_DETECTED])),
+        self.assertEqual(self.summary(self.hit([FEED_HIT_DETECTED])),
                          [("feed", DEVICE, "c2.example.net", "drop")])
 
     def test_cooldowns_older_than_the_cooldown_are_dropped_at_midnight(self):
@@ -199,18 +205,18 @@ class WatcherTest(unittest.TestCase):
         self.assertEqual([key[0] for key in self.watcher.alerted], ["detection"])
 
     def test_the_alert_text_counts_the_pair_today(self):
-        alerts = self.watcher.scan([OUTBOUND_TO_C2, OUTBOUND_TO_C2])
+        alerts = self.hit([OUTBOUND_TO_C2, OUTBOUND_TO_C2])
 
         self.assertEqual(self.watcher.describe(alerts[0]),
                          f"Blocked, check this device: 09:15:02 — {DEVICE} tried to reach c2.example.net "
                          "(MuddyWater - confirmed 2026-10-01) — drop; 2× today")
 
     def test_the_count_starts_again_at_midnight(self):
-        self.watcher.scan([OUTBOUND_TO_C2, OUTBOUND_TO_C2])
+        self.hit([OUTBOUND_TO_C2, OUTBOUND_TO_C2])
         self.day += timedelta(days=1)
         self.clock.time += 3600
 
-        [alert] = self.watcher.scan([OUTBOUND_TO_C2])
+        [alert] = self.hit([OUTBOUND_TO_C2])
 
         self.assertTrue(self.watcher.describe(alert).endswith("; 1× today"))
 
@@ -221,12 +227,12 @@ class WatcherTest(unittest.TestCase):
         later = time.time() + 5
         os.utime(self.feed_path, (later, later))
 
-        [alert] = self.watcher.scan([OUTBOUND_TO_C2.replace("c2.example.net", "new.example.org")])
+        [alert] = self.hit([OUTBOUND_TO_C2.replace("c2.example.net", "new.example.org")])
 
         self.assertIn("(News - confirmed 2026-10-28)", self.watcher.describe(alert))
 
     def test_system_log_lines_raise_no_alert_and_nothing_else(self):
-        alerts = self.watcher.scan(SYSTEM_LINES + [OUTBOUND_TO_C2] + SYSTEM_LINES)
+        alerts = self.hit(SYSTEM_LINES + [OUTBOUND_TO_C2] + SYSTEM_LINES)
 
         self.assertEqual([(a.kind, a.indicator) for a in alerts], [("feed", "c2.example.net")])
 
@@ -259,14 +265,14 @@ class WatcherTest(unittest.TestCase):
         self.clock.time = datetime(2026, 10, 28, 9, 0).timestamp()
         self.watcher.gate(self.watcher.scan(self.probes(0, 10)))
 
-        self.assertEqual([type(item).__name__ for item in self.watcher.gate(self.watcher.scan([OUTBOUND_TO_C2]))],
+        self.assertEqual([type(item).__name__ for item in self.watcher.gate(self.hit([OUTBOUND_TO_C2]))],
                          ["Notice"])
         self.watcher.alerted.clear()
-        self.watcher.gate(self.watcher.scan([OUTBOUND_TO_C2]))  # the same pair again: counted, listed once
+        self.watcher.gate(self.hit([OUTBOUND_TO_C2]))  # the same pair again: counted, listed once
         self.clock.time += 600
         [cleared] = self.watcher.gate([])
 
-        self.assertEqual(cleared.text.splitlines(), ["2 alerts suppressed between 09:00 and 09:10:",
+        self.assertEqual(cleared.text.splitlines(), ["2 alerts suppressed between 09:01 and 09:12:",
                                                      f"  {DEVICE} → c2.example.net, drop"])
         self.assertNotIn("morning brief", cleared.text)
 
@@ -325,7 +331,7 @@ class WatcherTest(unittest.TestCase):
         self.assertTrue(cap.admit("evil.example", start + 86400))
 
     def test_a_malformed_line_does_not_stop_the_scan(self):
-        self.assertEqual(len(self.watcher.scan([MALFORMED, "", "garbage", OUTBOUND_TO_C2])), 1)
+        self.assertEqual(len(self.hit([MALFORMED, "", "garbage", OUTBOUND_TO_C2])), 1)
 
     def test_a_line_that_fails_in_any_way_costs_only_itself_and_is_logged_once_without_its_content(self):
         real = capture_watcher.spark_logs.candidate
@@ -337,14 +343,14 @@ class WatcherTest(unittest.TestCase):
 
         bad = OUTBOUND_TO_C2.replace("{0x3}", "{0xBAD}")
         with patch("spark_logs.candidate", candidate):
-            alerts = self.watcher.scan([bad, OUTBOUND_TO_C2, bad, OUTBOUND_TO_FEED_IP], first_line=41)
+            alerts = self.hit([bad, OUTBOUND_TO_C2, bad, OUTBOUND_TO_FEED_IP], first_line=41)
 
         self.assertEqual([a.indicator for a in alerts], ["c2.example.net", "185.1.2.7"])
         self.assertEqual(self.logged, ["the watcher skipped 2 capture lines it could not read, "
                                        "the first at line 41 (KeyError)"])
 
     def test_a_late_alert_says_so_and_gets_no_note(self):
-        [alert] = self.watcher.gate(self.watcher.scan([OUTBOUND_TO_C2]), late=True)
+        [alert] = self.watcher.gate(self.hit([OUTBOUND_TO_C2], late=True))
 
         self.assertEqual((alert.late, alert.note), (True, None))
         self.assertTrue(self.watcher.describe(alert).startswith("late: Blocked, check this device: 09:15:02 — "), self.watcher.describe(alert))
@@ -353,6 +359,117 @@ class WatcherTest(unittest.TestCase):
         items = self.watcher.gate(self.watcher.scan(self.probes(0, 11)), late=True)
 
         self.assertEqual([type(item).__name__ for item in items], ["Alert"] * 10 + ["Notice"])
+
+    BLOCK_FEED_IP = OUTBOUND_TO_FEED_IP.replace('Action="accept"', 'Action="drop"')
+
+    def test_an_accepted_feed_hit_with_no_block_is_got_through_after_the_hold(self):
+        self.assertEqual(self.watcher.scan([OUTBOUND_TO_FEED_IP]), [])
+        self.clock.time += capture_watcher.FEED_HOLD - 1
+        self.assertEqual(self.watcher.release(), [])
+        self.clock.time += 1
+
+        [alert] = self.watcher.release()
+
+        self.assertEqual(alert.verdict, "through")
+        self.assertTrue(self.watcher.describe(alert).startswith("Got through: "))
+        self.assertIn(f"{DEVICE} reached 185.1.2.7 (", self.watcher.describe(alert))
+        self.assertEqual(self.watcher.release(), [], "handed over once")
+
+    def test_an_accept_then_a_block_within_the_hold_is_blocked_check_this_device(self):
+        self.watcher.scan([OUTBOUND_TO_FEED_IP])
+        self.clock.time += 10
+        self.assertEqual(self.watcher.scan([self.BLOCK_FEED_IP]), [])
+        self.clock.time += capture_watcher.FEED_HOLD - 10
+
+        [alert] = self.watcher.release()
+
+        self.assertEqual((alert.verdict, alert.action), ("blocked", "drop"))
+        self.assertTrue(self.watcher.describe(alert).startswith("Blocked, check this device: "))
+        self.assertIn(f"{DEVICE} tried to reach 185.1.2.7 (", self.watcher.describe(alert))
+
+    def test_a_block_then_an_accept_within_the_hold_is_still_blocked(self):
+        self.watcher.scan([self.BLOCK_FEED_IP])
+        self.clock.time += 10
+        self.watcher.scan([OUTBOUND_TO_FEED_IP])
+        self.clock.time += capture_watcher.FEED_HOLD
+
+        [alert] = self.watcher.release()
+
+        self.assertEqual((alert.verdict, alert.action), ("blocked", "drop"), "a later accept does not undo it")
+
+    def test_a_block_after_the_hold_starts_a_new_alert_only_after_the_cooldown(self):
+        self.assertEqual(len(self.hit([OUTBOUND_TO_FEED_IP])), 1)
+        self.clock.time += 1
+
+        self.assertEqual(self.hit([self.BLOCK_FEED_IP]), [])
+        self.assertEqual(self.watcher.held, {})
+        self.clock.time += capture_watcher.COOLDOWN
+        [alert] = self.hit([self.BLOCK_FEED_IP])
+
+        self.assertEqual(alert.verdict, "blocked")
+
+    def test_held_hits_come_out_oldest_first_and_a_late_one_is_marked(self):
+        self.watcher.scan([OUTBOUND_TO_C2], late=True)
+        self.clock.time += 5
+        self.watcher.scan([OUTBOUND_TO_FEED_IP])
+        self.clock.time += capture_watcher.FEED_HOLD - 5
+        self.assertEqual([a.indicator for a in self.watcher.release()], ["c2.example.net"])
+        self.assertEqual([a.indicator for a in self.watcher.release(force=True)], ["185.1.2.7"])
+
+    def test_counted_rows_are_not_held(self):
+        self.assertEqual(self.watcher.scan([OUTBOUND_TO_C2], catch_up=True), [])
+
+        self.assertEqual((self.watcher.held, self.watcher.counts[DEVICE, "c2.example.net"]), ({}, 1))
+
+    def test_a_held_feed_alert_is_sent_when_the_watcher_stops(self):
+        self.append("")
+        stop, thread = self.follow()
+        self.idle(stop)
+        self.append(OUTBOUND_TO_FEED_IP + "\n")
+        self.wait_until(lambda: self.watcher.held, "the hit to be held")
+        self.assertEqual(self.alerts, [])
+
+        stop.set()
+        thread.join(5)
+
+        self.assertFalse(thread.is_alive())
+        self.assertEqual([(a.indicator, a.verdict) for a in self.alerts], [("185.1.2.7", "through")])
+
+    def test_a_held_hit_is_sent_by_an_idle_pass_once_the_hold_has_passed(self):
+        self.append("")
+        stop, _ = self.follow()
+        self.idle(stop)
+        self.append(OUTBOUND_TO_FEED_IP + "\n")
+        self.wait_until(lambda: self.watcher.held, "the hit to be held")
+        self.idle(stop)
+        self.assertEqual(self.alerts, [])
+
+        self.clock.time += capture_watcher.FEED_HOLD
+        self.wait_for(1)
+
+        self.assertEqual(self.alerts[0].verdict, "through")
+
+    def test_feed_rows_written_while_the_watcher_was_down_are_held_and_sent_late(self):
+        self.append(OUTBOUND_TO_C2 + "\n")
+        stop, thread = self.follow()
+        self.idle(stop)
+        self.append(INBOUND_DETECTED + "\n")
+        self.wait_for(1)
+        self.idle(stop)
+        stop.set()
+        thread.join(5)
+        self.alerts.clear()
+        self.append(OUTBOUND_TO_FEED_IP + "\n")  # while the watcher was down
+
+        restarted = self.make_watcher()
+        stop, _ = self.follow(restarted)
+        self.wait_until(lambda: restarted.held, "the late hit to be held")
+        self.clock.time += capture_watcher.FEED_HOLD
+        self.wait_for(1)
+
+        [late] = self.alerts
+        self.assertEqual((late.indicator, late.late, late.note, late.verdict), ("185.1.2.7", True, None, "through"))
+        self.assertTrue(restarted.describe(late).startswith("late: Got through: "))
 
     # follow(): a thread reading the capture as the receiver writes it, polling every 10 ms. The stop
     # event counts the watcher's idle waits: once it waits, it has read everything there was.
@@ -389,6 +506,12 @@ class WatcherTest(unittest.TestCase):
         target = stop.waits + passes
         self.wait_until(lambda: stop.waits >= target, f"{passes} idle passes")
 
+    def hold_passes(self, watcher=None):
+        """Wait until the watcher holds a feed hit, then let the hold pass (the fake clock moves on)."""
+        watcher = watcher or self.watcher
+        self.wait_until(lambda: watcher.held, "a feed hit to be held")
+        self.clock.time += capture_watcher.FEED_HOLD
+
     def wait_for(self, count):
         self.wait_until(lambda: len(self.alerts) >= count, f"{count} alert(s)")
 
@@ -398,6 +521,7 @@ class WatcherTest(unittest.TestCase):
         self.assertEqual(self.alerts, [])
 
         self.append(OUTBOUND_TO_C2 + "\n")
+        self.hold_passes()
         self.wait_for(1)
         stop.set()
         thread.join(5)
@@ -410,10 +534,12 @@ class WatcherTest(unittest.TestCase):
         stop, _ = self.follow()
         self.idle(stop)
         self.append(OUTBOUND_TO_C2 + "\n")
+        self.hold_passes()
         self.wait_for(1)
 
         self.day += timedelta(days=1)
         self.append(OUTBOUND_TO_FEED_IP + "\n", day=self.day)
+        self.hold_passes()
         self.wait_for(2)
 
         self.assertEqual([a.indicator for a in self.alerts], ["c2.example.net", "185.1.2.7"])
@@ -426,6 +552,7 @@ class WatcherTest(unittest.TestCase):
 
         # No cooldown started for what was only counted: a new hit on that pair alerts at once.
         self.append(OUTBOUND_TO_C2 + "\n")
+        self.hold_passes()
         self.wait_for(1)
 
         self.assertEqual([a.indicator for a in self.alerts], ["c2.example.net"])
@@ -439,6 +566,7 @@ class WatcherTest(unittest.TestCase):
         stop, _ = self.follow()
         self.idle(stop)
         self.append(OUTBOUND_TO_FEED_IP + "\n" + OUTBOUND_TO_RANGE[:40])
+        self.hold_passes()
         self.wait_for(1)
         self.idle(stop)
 
@@ -451,6 +579,7 @@ class WatcherTest(unittest.TestCase):
         stop, thread = self.follow()
         self.idle(stop)
         self.append(OUTBOUND_TO_FEED_IP + "\n")
+        self.hold_passes()
         self.wait_for(1)
         self.idle(stop)
         stop.set()
@@ -468,6 +597,7 @@ class WatcherTest(unittest.TestCase):
         self.assertEqual(len(self.alerts), 2, "what came before the saved position is not alerted again")
 
         self.append(OUTBOUND_TO_RANGE + "\n")
+        self.hold_passes(restarted)
         self.wait_for(3)
         self.assertFalse(self.alerts[2].late, "after the gap, alerts are live again")
 
@@ -503,6 +633,7 @@ class WatcherTest(unittest.TestCase):
         self.idle(stop)
 
         self.append(OUTBOUND_TO_C2 + "\n" + OUTBOUND_TO_FEED_IP + "\n")
+        self.hold_passes()
         self.wait_for(2)
 
         self.assertEqual([[a.indicator for a in batch] for batch in self.batches], [["c2.example.net", "185.1.2.7"]])
@@ -516,6 +647,7 @@ class WatcherTest(unittest.TestCase):
         self.assertEqual(self.alerts, [])
 
         self.append(OUTBOUND_TO_C2[60:] + "\n")
+        self.hold_passes()
         self.wait_for(1)
 
         self.assertEqual(self.summary(self.alerts), [("feed", DEVICE, "c2.example.net", "drop")])
@@ -528,6 +660,7 @@ class WatcherTest(unittest.TestCase):
         self.idle(stop)
 
         self.append(OUTBOUND_TO_C2 + "\n")
+        self.hold_passes()
         self.wait_for(1)
 
 
