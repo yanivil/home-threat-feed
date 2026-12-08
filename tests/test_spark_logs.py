@@ -466,6 +466,22 @@ class CheckTest(unittest.TestCase):
         self.assertEqual(self.feed.read_text(), HEADER)
         self.assertFalse(report["outbound_hits"][0][-1])
 
+    def test_a_strong_hit_on_an_apex_of_a_shared_platform_is_reported_not_added(self):
+        for platform in ("github.io", "web.app", "firebaseapp.com", "appspot.com", "r2.dev", "trycloudflare.com",
+                         "duckdns.org", "ddns.net", "myshopify.com", "azureedge.net", "windows.net"):
+            with self.subTest(platform=platform):
+                self.feed.write_text(HEADER)
+                hosts = [f"{name}.tenant.{platform}" for name in ("a", "b", "c")]
+                self.assertEqual(spark_logs.apex(hosts[0]), platform)
+                self.assertEqual(spark_logs.families(hosts), {}, "tenants of a platform are not a family")
+                fake = FakeVT({f"/domains/{platform}": vt_object("domain", platform, malicious=9)})
+                found = {"inbound": {}, "outbound": {platform: {"count": 1, "devices": ["10.0.0.1"]}}}
+
+                report = self.check(found, fake=fake, allow=frozenset())
+
+                self.assertEqual(self.feed.read_text(), HEADER)
+                self.assertFalse(report["outbound_hits"][0][-1])
+
     def test_inbound_sources_already_in_the_feed_are_stamped_as_seen_without_a_lookup(self):
         self.feed.write_text(HEADER + "confirmed-ip-1,31.14.32.6,IP,high,high,AB,confirmed 2026-09-01\n")
         fake = FakeVT({})
