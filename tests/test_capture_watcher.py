@@ -17,8 +17,8 @@ from unittest.mock import patch
 import capture_watcher
 import spark_logs
 from tests.test_spark_logs import INBOUND_DROP, INBOUND_PREVENT, STATS, SYSTEM_LINES
-from tests.test_telegram_bot import (FEED, FEED_HIT_DETECTED, INBOUND_PREVENTED, LAN_DETECTION, LAN_DEVICE, MALFORMED,
-                                     MONITORED_DETECTION, OUTBOUND_DETECTED, OUTBOUND_DETECTION, OUTBOUND_IPS,
+from tests.test_telegram_bot import (FEED, FEED_HIT_DETECTED, INBOUND_DETECTED, INBOUND_PREVENTED, LAN_DETECTION, LAN_DEVICE, MALFORMED,
+                                     MONITORED_DETECTION, OUTBOUND_BOT, OUTBOUND_DETECTED, OUTBOUND_DETECTION, OUTBOUND_IPS,
                                      OUTBOUND_TO_C2, OUTBOUND_TO_FEED_IP, OUTBOUND_TO_RANGE, TODAY, WAN, Clock,
                                      IdleCount, detection)
 
@@ -75,14 +75,52 @@ class WatcherTest(unittest.TestCase):
         self.assertEqual(self.watcher.scan([probe]), [])
 
     def test_watcher_alerts_threat_prevention_detections_not_statistics(self):
-        alerts = self.watcher.scan([INBOUND_PREVENTED, STATS, INBOUND_PREVENTED])
+        alerts = self.watcher.scan([INBOUND_DETECTED, STATS, INBOUND_DETECTED])
 
-        self.assertEqual(self.summary(alerts), [("detection", WAN, "185.1.2.66", "prevent")])
+        self.assertEqual(self.summary(alerts), [("detection", WAN, "185.1.2.66", "detect")])
         self.assertEqual(self.watcher.describe(alerts[0]),
-                         "08:12:40 — Threat Prevention: Anti-Malware Scanner from 185.1.2.66 to 203.0.113.47 — prevent")
+                         "Got through: 08:12:40 — Threat Prevention: Anti-Malware Scanner from 185.1.2.66 to 203.0.113.47 — detect")
 
-    def test_a_detection_alerts_live_only_with_an_explicit_action(self):
-        for action, alerted in (("prevent", "prevent"), ("Drop", "drop"), ("reject", "reject"), ("block", "block"),
+    def test_a_prevented_inbound_detection_no_longer_alerts(self):
+        self.assertEqual(self.watcher.scan([INBOUND_PREVENTED]), [])
+
+    def test_a_detect_action_alerts_got_through(self):
+        [alert] = self.watcher.scan([OUTBOUND_DETECTED])
+
+        self.assertEqual(alert.verdict, "through")
+        self.assertTrue(self.watcher.describe(alert).startswith("Got through: "))
+
+    def test_a_blocked_anti_bot_call_from_a_lan_device_alerts_check_this_device(self):
+        [alert] = self.watcher.scan([OUTBOUND_BOT])
+
+        self.assertEqual((alert.verdict, alert.note), ("blocked", "c2.example.org"))
+        self.assertTrue(self.watcher.describe(alert).startswith("Blocked, check this device: "))
+
+    def test_a_blocked_protocol_anomaly_stays_quiet(self):
+        self.assertEqual(self.watcher.scan([OUTBOUND_IPS]), [])
+
+    def test_each_sent_alert_is_recorded_in_alerts_jsonl(self):
+        self.watcher._deliver(self.watcher.gate(self.watcher.scan([OUTBOUND_DETECTED])))
+
+        lines = (self.dir / spark_logs.ALERTS_NAME).read_text().splitlines()
+        self.assertEqual(len(lines), 1)
+        record = json.loads(lines[0])
+        self.assertEqual((record["source"], record["kind"], record["device"], record["indicator"],
+                          record["action"], record["engines"]),
+                         ("live", "through", "192.168.2.121", "104.18.32.47", "detect", None))
+        self.assertEqual(len(self.alerts), 1)
+
+    def test_a_record_that_cannot_be_written_is_logged_once_and_the_alert_still_goes(self):
+        with patch("spark_logs.append_alert", side_effect=OSError("disk full")):
+            self.watcher._deliver(self.watcher.gate(self.watcher.scan([OUTBOUND_DETECTED])))
+            self.watcher._deliver(self.watcher.gate(self.watcher.scan([OUTBOUND_BOT])))
+
+        self.assertEqual(len(self.alerts), 2)
+        self.assertEqual(len(self.logged), 1)
+        self.assertIn("disk full", self.logged[0])
+
+    def test_an_inbound_detection_alerts_live_only_when_it_got_through(self):
+        for action, alerted in (("prevent", None), ("Drop", None), ("reject", None), ("block", None),
                                 (" Detect ", "detect"), ("", None), (" ", None), ("monitor", None),
                                 ("accept", None), ("inspect", None), ("log", None)):
             with self.subTest(action=action):
@@ -98,51 +136,51 @@ class WatcherTest(unittest.TestCase):
     def test_an_inbound_reputation_block_is_left_to_the_brief(self):
         # A scanner the gateway blocks by IP reputation alone, hundreds a day: the brief counts it. The
         # same row with a named protection is still an alert.
-        reputation = INBOUND_PREVENT.replace('Action=" "', 'Action="prevent"')
+        reputation = INBOUND_PREVENT.replace('Action=" "', 'Action="detect"')
 
         self.assertEqual(self.watcher.scan([reputation]), [])
         self.assertEqual(self.watcher.scan([reputation.replace("IP reputation", "IP Reputation")]), [])
-        self.assertEqual(len(self.watcher.scan([INBOUND_PREVENTED])), 1)
+        self.assertEqual(len(self.watcher.scan([INBOUND_DETECTED])), 1)
 
     def test_a_reputation_verdict_on_the_destination_still_alerts(self):
         # The gateway's own outbound traffic is logged with the WAN address as source; the verdict's
         # `scope` then names the destination, and an attack name without a protection name is a verdict
         # on neither: both are alerts.
-        outbound = (INBOUND_PREVENT.replace('Action=" "', 'Action="prevent"').replace('src="31.14.32.6"', 'src="185.1.3.47"')
+        outbound = (INBOUND_PREVENT.replace('Action=" "', 'Action="detect"').replace('src="31.14.32.6"', 'src="185.1.3.47"')
                     .replace('dst="185.1.3.47"', 'dst="31.14.32.6"'))  # scope stays 31.14.32.6, now the destination
-        named = INBOUND_PREVENT.replace('Action=" "', 'Action="prevent"').replace('Protection Name=""', 'attack="Scanner"')
+        named = INBOUND_PREVENT.replace('Action=" "', 'Action="detect"').replace('Protection Name=""', 'attack="Scanner"')
 
-        self.assertEqual(self.summary(self.watcher.scan([outbound])), [("detection", "31.14.32.6", "185.1.3.47", "prevent")])
+        self.assertEqual(self.summary(self.watcher.scan([outbound])), [("detection", "31.14.32.6", "185.1.3.47", "detect")])
         self.assertEqual(len(self.watcher.scan([named])), 1)
 
     def test_an_inbound_detection_from_a_feed_member_is_left_to_the_brief(self):
         for source in ("93.152.221.36", "45.155.205.233"):  # a member; an address inside an IP Range row
             with self.subTest(source=source):
-                self.assertEqual(self.watcher.scan([INBOUND_PREVENTED.replace("185.1.2.66", source)]), [])
+                self.assertEqual(self.watcher.scan([INBOUND_DETECTED.replace("185.1.2.66", source)]), [])
 
     def test_a_detection_of_a_lan_device_reaching_out_alerts(self):
         self.assertEqual([(a.kind, a.indicator, a.action) for a in self.watcher.scan([OUTBOUND_DETECTED])],
                          [("detection", "104.18.32.47", "detect")])
-        self.assertEqual(self.summary(self.watcher.scan([OUTBOUND_IPS])),
-                         [("detection", LAN_DEVICE, "185.1.2.73", "drop")])
+        self.assertEqual(self.summary(self.watcher.scan([OUTBOUND_BOT])),
+                         [("detection", LAN_DEVICE, "185.1.2.70", "prevent")])
 
     def test_monitor_accept_and_lan_only_detections_are_left_to_the_brief(self):
         self.assertEqual(self.watcher.scan([MONITORED_DETECTION, OUTBOUND_DETECTION, LAN_DETECTION]), [])
 
     def test_two_protections_on_the_same_pair_both_alert(self):
-        other = INBOUND_PREVENTED.replace('Protection Name="Scanner"', 'Protection Name="Port Scan"')
+        other = INBOUND_DETECTED.replace('Protection Name="Scanner"', 'Protection Name="Port Scan"')
 
-        self.assertEqual(len(self.watcher.scan([INBOUND_PREVENTED, other])), 2)
+        self.assertEqual(len(self.watcher.scan([INBOUND_DETECTED, other])), 2)
 
     def test_text_from_the_capture_reaches_the_alert_on_one_short_clean_line(self):
-        forged = detection("11:00:00", "prevent\u200b", "185.1.2.66", "x\x1b]0;pwn\x07\u202eLAN",
+        forged = detection("11:00:00", "detect\u200b", "185.1.2.66", "x\x1b]0;pwn\x07\u202eLAN",
                            "Anti Malware", "Bad\x1b[2J\u202e" + "P" * 300)
 
         [alert] = self.watcher.scan([forged])
         text = self.watcher.describe(alert)
 
-        self.assertEqual(text, "11:00:00 — Threat Prevention: Anti-Malware Bad[2J" + "P" * 94 + "… from 185.1.2.66 "
-                               "to x]0;pwnLAN — prevent")
+        self.assertEqual(text, "Got through: 11:00:00 — Threat Prevention: Anti-Malware Bad[2J" + "P" * 94 + "… from 185.1.2.66 "
+                               "to x]0;pwnLAN — detect")
         self.assertFalse(any(unicodedata.category(c).startswith("C") for c in text), repr(text))
 
     def test_a_feed_hit_logged_as_a_detection_gives_the_feed_alert_only(self):
@@ -152,7 +190,7 @@ class WatcherTest(unittest.TestCase):
     def test_cooldowns_older_than_the_cooldown_are_dropped_at_midnight(self):
         self.watcher.scan([OUTBOUND_TO_C2])
         self.clock.time += 1800
-        self.watcher.scan([INBOUND_PREVENTED])
+        self.watcher.scan([INBOUND_DETECTED])
         self.clock.time += 1800
         self.day += timedelta(days=1)
 
@@ -164,7 +202,7 @@ class WatcherTest(unittest.TestCase):
         alerts = self.watcher.scan([OUTBOUND_TO_C2, OUTBOUND_TO_C2])
 
         self.assertEqual(self.watcher.describe(alerts[0]),
-                         f"09:15:02 — {DEVICE} tried to reach c2.example.net "
+                         f"Blocked, check this device: 09:15:02 — {DEVICE} tried to reach c2.example.net "
                          "(MuddyWater - confirmed 2026-10-01) — drop; 2× today")
 
     def test_the_count_starts_again_at_midnight(self):
@@ -194,7 +232,7 @@ class WatcherTest(unittest.TestCase):
 
     def probes(self, first, count):
         """`count` inbound detections from distinct sources: distinct pairs, each past the cooldown."""
-        return [INBOUND_PREVENTED.replace('src="185.1.2.66"', f'src="185.1.3.{i}"') for i in range(first, first + count)]
+        return [INBOUND_DETECTED.replace('src="185.1.2.66"', f'src="185.1.3.{i}"') for i in range(first, first + count)]
 
     def test_at_most_ten_alerts_in_ten_minutes_then_one_message_then_the_count(self):
         self.clock.time = datetime(2026, 10, 28, 9, 0).timestamp()
@@ -212,7 +250,7 @@ class WatcherTest(unittest.TestCase):
         [cleared] = self.watcher.gate([])
 
         self.assertEqual(cleared.text, "\n".join(["4 alerts suppressed between 09:00 and 09:10:"]
-                                                 + [f"  {WAN} → 185.1.3.{i}, prevent" for i in range(10, 14)]))
+                                                 + [f"  {WAN} → 185.1.3.{i}, detect" for i in range(10, 14)]))
         self.assertEqual(len(self.watcher.gate(self.watcher.scan(self.probes(14, 1)))), 1, "alerts flow again")
         self.assertEqual(self.watcher.gate([]), [], "said once")
 
@@ -242,7 +280,7 @@ class WatcherTest(unittest.TestCase):
         lines = cleared.text.splitlines()
 
         self.assertEqual(lines[0], "13 alerts suppressed between 09:00 and 09:10:")
-        self.assertEqual(lines[1:11], [f"  {WAN} → 185.1.3.{i}, prevent" for i in range(10, 20)])
+        self.assertEqual(lines[1:11], [f"  {WAN} → 185.1.3.{i}, detect" for i in range(10, 20)])
         self.assertEqual(lines[11:], ["  … and 3 more"])
 
     def test_the_alert_window_slides(self):
@@ -309,7 +347,7 @@ class WatcherTest(unittest.TestCase):
         [alert] = self.watcher.gate(self.watcher.scan([OUTBOUND_TO_C2]), late=True)
 
         self.assertEqual((alert.late, alert.note), (True, None))
-        self.assertTrue(self.watcher.describe(alert).startswith("late: 09:15:02 — "), self.watcher.describe(alert))
+        self.assertTrue(self.watcher.describe(alert).startswith("late: Blocked, check this device: 09:15:02 — "), self.watcher.describe(alert))
 
     def test_late_alerts_count_under_the_alert_cap(self):
         items = self.watcher.gate(self.watcher.scan(self.probes(0, 11)), late=True)
@@ -417,7 +455,7 @@ class WatcherTest(unittest.TestCase):
         self.idle(stop)
         stop.set()
         thread.join(5)
-        self.append(INBOUND_PREVENTED + "\n")  # while the watcher was down
+        self.append(INBOUND_DETECTED + "\n")  # while the watcher was down
 
         restarted = self.make_watcher()
         stop, _ = self.follow(restarted)
@@ -426,7 +464,7 @@ class WatcherTest(unittest.TestCase):
 
         late = self.alerts[1]
         self.assertEqual((late.kind, late.indicator, late.late, late.note), ("detection", "185.1.2.66", True, None))
-        self.assertTrue(restarted.describe(late).startswith("late: 08:12:40 — Threat Prevention"))
+        self.assertTrue(restarted.describe(late).startswith("late: Got through: 08:12:40 — Threat Prevention"))
         self.assertEqual(len(self.alerts), 2, "what came before the saved position is not alerted again")
 
         self.append(OUTBOUND_TO_RANGE + "\n")
@@ -434,7 +472,7 @@ class WatcherTest(unittest.TestCase):
         self.assertFalse(self.alerts[2].late, "after the gap, alerts are live again")
 
     def test_a_restart_after_a_day_change_only_counts(self):
-        self.append(OUTBOUND_TO_C2 + "\n" + INBOUND_PREVENTED + "\n")
+        self.append(OUTBOUND_TO_C2 + "\n" + INBOUND_DETECTED + "\n")
         (self.dir / "watcher-offset.json").write_text(json.dumps(
             {"day": "2026-10-27", "inode": self.capture().stat().st_ino, "offset": 0}))
 
@@ -449,7 +487,7 @@ class WatcherTest(unittest.TestCase):
                          {"day": "2026-10-28", "inode": "x", "offset": 0}):
             with self.subTest(position=position):
                 self.alerts.clear()
-                self.capture().write_text(INBOUND_PREVENTED + "\n")
+                self.capture().write_text(INBOUND_DETECTED + "\n")
                 (self.dir / "watcher-offset.json").write_text(json.dumps(position))
                 watcher = self.make_watcher()
                 stop, thread = self.follow(watcher)

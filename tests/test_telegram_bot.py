@@ -73,6 +73,7 @@ def detection(at, action, src, dst, blade, protection, **extra):
 
 
 INBOUND_PREVENTED = detection("08:12:40", "Prevent", "185.1.2.66", WAN, "Anti Malware", "Scanner")
+INBOUND_DETECTED = INBOUND_PREVENTED.replace('Action="Prevent"', 'Action="detect"')  # the gateway let it pass
 OUTBOUND_BOT = detection("10:20:00", "prevent", LAN_DEVICE, "185.1.2.70", "Anti-Bot", "Trojan.Win32.Agent.C2",
                          resource="http://c2.example.org/gate.php")
 OUTBOUND_VIRUS = detection("10:21:00", "prevent", LAN_DEVICE, "185.1.2.71", "Anti Virus", "EICAR-Test-File")
@@ -866,10 +867,10 @@ class AlertTest(BotTestCase):
         with patch("attacker_context.note", side_effect=slow_note):
             self.bot.on_alerts(self.bot.watcher.scan([OUTBOUND_TO_C2]))
             self.assertTrue(started.wait(5))
-            self.bot.on_alerts(self.bot.watcher.scan([INBOUND_PREVENTED]))
+            self.bot.on_alerts(self.bot.watcher.scan([INBOUND_DETECTED]))
 
             self.assertEqual(len(self.tg.sent), 2, "the second alert did not wait for the first note")
-            self.assertIn("Threat Prevention: Anti-Malware Scanner", self.tg.sent[1])
+            self.assertIn("Got through: 08:12:40 — Threat Prevention: Anti-Malware Scanner", self.tg.sent[1])
             release.set()
             self.bot.note_queue.join()
 
@@ -884,7 +885,7 @@ class AlertTest(BotTestCase):
             release.wait(5)
             return f"note on {indicator}"
 
-        probes = [INBOUND_PREVENTED.replace('src="185.1.2.66"', f'src="185.1.3.{i}"') for i in range(11)]
+        probes = [INBOUND_DETECTED.replace('src="185.1.2.66"', f'src="185.1.3.{i}"') for i in range(11)]
         with patch("attacker_context.note", side_effect=slow_note):
             self.bot.on_alerts(self.bot.watcher.scan([OUTBOUND_TO_C2]))
             self.assertTrue(started.wait(5))
@@ -907,7 +908,7 @@ class AlertTest(BotTestCase):
 
     def test_a_note_that_fails_is_logged_and_the_next_one_still_runs(self):
         with patch("attacker_context.note", side_effect=[RuntimeError("odd"), "note two"]):
-            self.deliver(self.bot.watcher.scan([OUTBOUND_TO_C2, INBOUND_PREVENTED]))
+            self.deliver(self.bot.watcher.scan([OUTBOUND_TO_C2, INBOUND_DETECTED]))
 
         self.assertEqual(self.tg.sent[-1], "note two")
         self.assertIn("the note on c2.example.net failed: RuntimeError('odd')", self.bot.status().splitlines()[-1])
@@ -918,30 +919,29 @@ class AlertTest(BotTestCase):
         with patch("attacker_context.note", return_value="note on c2") as note:
             self.deliver(alerts)
 
-        self.assertEqual(self.tg.sent, ["09:15:02 — 192.168.2.121 tried to reach c2.example.net "
+        self.assertEqual(self.tg.sent, ["Blocked, check this device: 09:15:02 — 192.168.2.121 tried to reach c2.example.net "
                                         "(MuddyWater - confirmed 2026-10-01) — drop; 1× today", "note on c2"])
         note.assert_called_once_with("c2.example.net", self.syslog, "2026-10-28", report=telegram_bot.log)
 
     def test_an_inbound_detection_gets_the_note_on_its_source(self):
-        alerts = self.bot.watcher.scan([INBOUND_PREVENTED])
+        alerts = self.bot.watcher.scan([INBOUND_DETECTED])
 
         with patch("attacker_context.note", return_value="note") as note:
             self.deliver(alerts)
 
-        self.assertEqual(self.tg.sent, ["08:12:40 — Threat Prevention: Anti-Malware Scanner from 185.1.2.66 to "
-                                        "203.0.113.47 — prevent", "note"])
+        self.assertEqual(self.tg.sent, ["Got through: 08:12:40 — Threat Prevention: Anti-Malware Scanner from "
+                                        "185.1.2.66 to 203.0.113.47 — detect", "note"])
         note.assert_called_once_with("185.1.2.66", self.syslog, "2026-10-28", report=telegram_bot.log)
 
-    def test_an_outbound_ips_detection_gets_its_alert_but_no_note(self):
-        alerts = self.bot.watcher.scan([OUTBOUND_IPS, OUTBOUND_DETECTED])
+    def test_an_outbound_ips_detection_that_got_through_gets_its_alert_but_no_note(self):
+        alerts = self.bot.watcher.scan([OUTBOUND_IPS, OUTBOUND_DETECTED])  # the blocked one is the brief's
 
         with patch("attacker_context.note", return_value="note") as note:
             self.deliver(alerts)
 
-        self.assertEqual(len(self.tg.sent), 2)
-        self.assertEqual(self.tg.sent[0], "10:23:00 — Threat Prevention: IPS Header Spoofing from 192.168.50.20 to "
-                                          "185.1.2.73 — drop")
-        self.assertIn("Threat Prevention: SmartDefense Header Spoofing", self.tg.sent[1])
+        self.assertEqual(len(self.tg.sent), 1)
+        self.assertTrue(self.tg.sent[0].startswith("Got through: 10:02:11 — "), self.tg.sent[0])
+        self.assertIn("Threat Prevention: SmartDefense Header Spoofing", self.tg.sent[0])
         note.assert_not_called()
 
     def test_outbound_anti_bot_virus_and_emulation_detections_get_a_note_on_the_destination(self):
@@ -952,12 +952,12 @@ class AlertTest(BotTestCase):
 
         self.assertEqual(self.tg.sent[3:], ["note on c2.example.org", "note on 185.1.2.71", "note on 185.1.2.72"],
                          "the host name the row names, else the address")
-        self.assertEqual(self.tg.sent[0], "10:20:00 — Threat Prevention: Anti-Bot Trojan.Win32.Agent.C2 from "
+        self.assertEqual(self.tg.sent[0], "Blocked, check this device: 10:20:00 — Threat Prevention: Anti-Bot Trojan.Win32.Agent.C2 from "
                                           "192.168.50.20 to 185.1.2.70 — prevent")
         self.assertEqual(note.call_count, 3)
 
     def test_a_burst_sends_every_alert_before_the_first_note(self):
-        alerts = self.bot.watcher.scan([OUTBOUND_TO_C2, OUTBOUND_TO_FEED_IP, INBOUND_PREVENTED])
+        alerts = self.bot.watcher.scan([OUTBOUND_TO_C2, OUTBOUND_TO_FEED_IP, INBOUND_DETECTED])
 
         with patch("attacker_context.note", side_effect=lambda indicator, *a, **k: f"note on {indicator}"):
             self.deliver(alerts)

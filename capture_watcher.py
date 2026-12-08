@@ -1,8 +1,11 @@
 """The live watcher of the Spark's capture: follows today's file and raises the alerts the Telegram
 bot sends (telegram_bot.py runs it in a thread of its own).
 
-An alert is a LAN device reaching a member of the feed, or a Threat Prevention row with an explicit
-action (ALERT_ACTIONS) on traffic with a public address. The same pair alerts at most once an hour;
+An alert is a LAN device reaching a member of the feed, or a Threat Prevention row that matters (D16):
+one the gateway let through (action `detect`, ALERT_ACTIONS: "Got through"), or a LAN device's outbound
+call to a known-bad host that a malware-family blade blocked (BLOCKING_ACTIONS on a NOTE_BLADES blade:
+"Blocked, check this device"). Blocks of inbound scanners and protocol anomalies are the brief's alone.
+Each alert sent is recorded in alerts.jsonl beside the capture. The same pair alerts at most once an hour;
 at most ALERT_LIMIT alerts go out in ALERT_WINDOW seconds and the notes they ask for are capped
 too (NoteCap). The watcher's place in the capture is saved after each pass, so a same-day restart
 alerts, late, what was written while it was down. The design is docs/system-design.md, D6.
@@ -31,9 +34,13 @@ NOTE_REPEAT = 86400  # seconds before the same indicator gets another note
 CAP_REACHED = "Alert cap reached: further alerts in the next 10 minutes are counted, not sent"
 SUPPRESSED_LISTED = 10  # (device → indicator, action) pairs the suppression summary names
 
-# A Threat Prevention row alerts live only with one of these actions (stripped, lower-cased); a blank
-# Action, monitor, accept, inspect and the rest are the morning brief's alone.
-ALERT_ACTIONS = frozenset({"prevent", "drop", "reject", "block", "detect"})
+# A Threat Prevention row alerts live as "got through" only with this action (stripped, lower-cased): the
+# gateway detected it and let it pass. A blank Action, monitor, accept, inspect and the rest are the
+# morning brief's alone.
+ALERT_ACTIONS = frozenset({"detect"})
+# The actions that mean the gateway stopped the traffic: alone they are the brief's (D16); an outbound one
+# from a LAN device on a NOTE_BLADES blade alerts as "blocked, check this device".
+BLOCKING_ACTIONS = frozenset({"prevent", "drop", "reject", "block"})
 # An inbound detection with only one of these Protection Types (lower-cased) is the gateway blocking a
 # known scanner by reputation: counted in the brief, never a live alert (D13).
 QUIET_INBOUND_TYPES = frozenset({"ip reputation"})
@@ -43,8 +50,11 @@ QUIET_INBOUND_TYPES = frozenset({"ip reputation"})
 NOTE_BLADES = frozenset({"Anti-Bot", "Anti Virus", "Threat Emulation", "Anti Malware"})
 
 # `note`: the indicator the alert's attacker-context note is about, None for no note; `late`: raised from
-# lines written while the watcher was down (a same-day restart), sent with "late: " and no note.
-Alert = namedtuple("Alert", "kind device indicator action entry note late", defaults=(None, False))
+# lines written while the watcher was down (a same-day restart), sent with "late: " and no note;
+# `verdict`: "through" (the gateway let it pass) or "blocked" (it stopped it, a LAN device was the caller).
+Alert = namedtuple("Alert", "kind device indicator action entry note late verdict",
+                   defaults=(None, False, "through"))
+VERDICT_PREFIXES = {"through": "Got through: ", "blocked": "Blocked, check this device: "}
 Notice = namedtuple("Notice", "text")  # a message of the watcher's own, sent like an alert (the caps)
 
 
@@ -220,10 +230,12 @@ class NoteCap:
 
 class Watcher:
     """Follows today's capture in `capture_dir` and raises an Alert for a LAN device reaching a member
-    of the feed `feed_loader()` returns ("feed") and for a Threat Prevention row whose Action is one of
-    ALERT_ACTIONS (prevent, drop, reject, block, detect) on traffic with a public address ("detection";
-    a blank Action, monitor, accept, anything else, the LAN-only rows and the inbound rows
-    _quiet_inbound() names are left to the morning brief). The same pair is alerted at most once per
+    of the feed `feed_loader()` returns ("feed") and for a Threat Prevention row on traffic with a public
+    address ("detection") that either got through (Action in ALERT_ACTIONS: verdict "through") or is a
+    LAN device's outbound call blocked (BLOCKING_ACTIONS) by a NOTE_BLADES blade (verdict "blocked"); a
+    blank Action, monitor, accept, any other block, the LAN-only rows and the inbound rows
+    _quiet_inbound() names are left to the morning brief. Every alert sent is also appended to
+    alerts.jsonl in `capture_dir` (spark_logs.append_alert, source "live"). The same pair is alerted at most once per
     `cooldown` seconds of `clock`. Each Alert names
     the indicator its note is about: a feed hit's, an inbound detection's source, an outbound
     Anti-Bot, Anti-Virus or Threat Emulation detection's destination. gate() holds the alerts to
@@ -253,6 +265,7 @@ class Watcher:
         self.line_no = 0  # complete lines read from the open capture
         self.quiet_end = self.late_end = 0  # its bytes only counted, then alerted late (see follow)
         self.position_failed = False
+        self.record_failed = False
 
     def scan(self, lines, catch_up=False, first_line=1):
         """The Alerts the capture `lines` raise, past the cooldown. With `catch_up` the feed hits are
@@ -293,21 +306,31 @@ class Watcher:
             for target in dict.fromkeys((indicator, entry["dst"])):  # the host name it names, then the address
                 if target in self.feed:
                     self.counts[device, target] += 1
-                    alert = Alert("feed", device, target, action or "detected", entry, note=target)
+                    verdict = "blocked" if action.lower() in BLOCKING_ACTIONS else "through"
+                    alert = Alert("feed", device, target, action or "detected", entry, note=target,
+                                  verdict=verdict)
                     return alert, ("feed", device, target)
-        if spark_logs.is_tp_detection(entry) and action.lower() in ALERT_ACTIONS:
+        if spark_logs.is_tp_detection(entry):
             ends = _external(entry)
             if ends and not _quiet_inbound(entry, ends[0], self.feed):  # LAN-only and known scanners: the brief's
                 external, device = ends
+                action = action.lower()
+                if action in ALERT_ACTIONS:
+                    verdict = "through"
+                elif (action in BLOCKING_ACTIONS and entry.get("ProductName") in NOTE_BLADES
+                      and external != _address(entry["src"]) and getattr(spark_logs._ip(entry["src"].strip()), "is_private", False)):
+                    verdict = "blocked"  # a LAN device called out and the gateway stopped it
+                else:
+                    return None
                 key = ("detection", entry["src"], entry["dst"], _protection(entry))
                 note = _note_target(entry, external)
-                return Alert("detection", device, external, action.lower(), entry, note), key
+                return Alert("detection", device, external, action, entry, note, verdict=verdict), key
         return None
 
     def gate(self, alerts, late=False):
         """The pass's `alerts` under the caps, with the Notices they call for: the alerts past the
         alert cap are counted and dropped, a note past the note cap is taken off its alert. `late`
-        alerts are marked so, and get no note."""
+        alerts (or ones already marked late) are marked so, and get no note."""
         now = self.clock()
         cleared = self.alert_cap.tick(now)
         items = [Notice(cleared)] if cleared else []
@@ -317,7 +340,7 @@ class Watcher:
                 items.append(Notice(notice))
             if not send:
                 continue
-            if late:
+            if late or alert.late:
                 alert = alert._replace(note=None, late=True)
             elif alert.note and not self.note_cap.admit(alert.note, now):
                 alert = alert._replace(note=None)
@@ -339,15 +362,16 @@ class Watcher:
     def _describe(self, alert):
         entry = alert.entry
         at = attacker_context.clean(entry.get("received", "").partition("T")[2][:8]) or ""
+        prefix = VERDICT_PREFIXES[alert.verdict]
         if alert.kind == "feed":
             label = self.feed.label(alert.indicator) or "in the feed"
             n = self.counts[alert.device, alert.indicator]
-            return f"{at} — {alert.device} tried to reach {alert.indicator} ({label}) — {alert.action}; {n}× today"
+            return f"{prefix}{at} — {alert.device} tried to reach {alert.indicator} ({label}) — {alert.action}; {n}× today"
         # Every string the capture holds is clean()ed, every address checked: a forged row's text must
         # not reach the owner's chat as more than one short line.
         blade = spark_brief.BLADE_NAMES.get(entry.get("ProductName"), entry.get("ProductName"))
         what = " ".join(part for part in map(attacker_context.clean, (blade, _protection(entry))) if part)
-        return (f"{at} — Threat Prevention: {what} from {_address(entry['src'])} to {_address(entry['dst'])}"
+        return (f"{prefix}{at} — Threat Prevention: {what} from {_address(entry['src'])} to {_address(entry['dst'])}"
                 f" — {alert.action}")
 
     def follow(self, stop_event, poll=WATCH_POLL):
@@ -437,8 +461,23 @@ class Watcher:
                 self.log(f"the watcher's position could not be saved ({e}); a restart will only count what it missed")
 
     def _deliver(self, items):
+        for alert in items:
+            if isinstance(alert, Alert):
+                self._record(alert)
         if items:
             self.alert(items)
+
+    def _record(self, alert):
+        """Append the alert about to be sent to alerts.jsonl; a failure is logged once and costs only the record."""
+        record = {"time": datetime.fromtimestamp(self.clock()).isoformat(timespec="seconds"), "source": "live",
+                  "kind": alert.verdict, "device": alert.device, "indicator": alert.indicator,
+                  "action": alert.action, "engines": None}
+        try:
+            spark_logs.append_alert(self.capture_dir, record)
+        except OSError as e:
+            if not self.record_failed:  # once: it would fail on every alert
+                self.record_failed = True
+                self.log(f"the watcher could not record an alert in {spark_logs.ALERTS_NAME} ({e})")
 
     def _open(self, day):
         try:
