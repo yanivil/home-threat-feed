@@ -11,18 +11,21 @@
 #   3. spark_logs.py       mine the last two daily captures, look new indicators up on VirusTotal
 #                          (persistent inbound sources first, then the busiest recurring outbound
 #                          addresses, then outbound names, a family of hosts as its apex; see its
-#                          --help for the thresholds and caps)
+#                          --help for the thresholds and caps); an outbound hit at 5+ engines is
+#                          added to the feed, the rest are only reported
 #   4. git commit + push   spark-ioc-feed.csv only, when the check added rows, after feed_lint.py
 #                          passed it again; a feed that fails stays uncommitted
 #   5. spark_brief.py      send the morning brief to Telegram: yesterday's attack attempts, the rows
 #                          this run added, the system's health (it is printed here when there is no
-#                          bot token); sent even when the check stopped early, never fails the run
-# Every run ends with one Telegram message: the brief, or, when the run fails before it, the brief
-# with the failure among its errors (once the check has run) or a one-line "Daily check failed:
-# <reason>" (before it); a brief that cannot be sent is followed by that notice too.
+#                          bot token); sent only when something got through (an outbound hit) or
+#                          failed, even when the check stopped early; never fails the run
+# A run that finds nothing to report sends nothing to Telegram (and logs it). A run that finds an
+# outbound hit or fails still sends the brief, with the failure among its errors (once the check has
+# run); a run that fails before the check sends its one-line "Daily check failed: <reason>"; a brief
+# that cannot be sent is followed by that notice too.
 # The VirusTotal key comes from VT_API_KEY or the login Keychain (see vt_check.api_key). Everything
 # is printed with a timestamp; the LaunchAgent sends it to ~/Library/Logs/spark-ioc-feed/daily-check.log.
-# Outbound hits are only reported there (plus a macOS notification), never added to the feed.
+# Outbound hits below 5 engines are only reported there (plus a macOS notification), never added.
 # Exit status: 0 all good, otherwise something failed and the log says what. A commit that could
 # not be pushed stays local and is pushed by the next run.
 #
@@ -140,7 +143,11 @@ if git diff --quiet -- "$FEED"; then
 else
     lint || fail "the rows the check added fail the lint and stay uncommitted in $FEED: $lint_problem"
     read -r added removed _ < <(git diff --numstat -- "$FEED")
-    if [ "$removed" -eq 0 ]; then
+    outbound=$(git diff -U0 -- "$FEED" | grep -c '^+.*Outbound destination - Spark syslog')
+    if [ "$removed" -eq 0 ] && [ "${outbound:-0}" -gt 0 ]; then
+        plural=s; [ "$added" -eq 1 ] && plural=
+        message="Add $added indicator$plural mined from the Spark's syslog, each flagged by 5+ engines ($outbound reached from the LAN)"
+    elif [ "$removed" -eq 0 ]; then
         plural=s; [ "$added" -eq 1 ] && plural=
         message="Add $added WAN-probe source$plural mined from the Spark's syslog, each flagged by 5+ engines"
     else

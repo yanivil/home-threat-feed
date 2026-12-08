@@ -19,7 +19,7 @@ HEADER = "# UNIQ-NAME,VALUE,TYPE,CONFIDENCE,SEVERITY,PRODUCT,COMMENT\n"
 SEED_ROW = "confirmed-ip-7b3f0a9c21,185.1.5.7,IP,medium,high,AB,confirmed 2026-07-15\n"  # feed_lint wants a public IP
 
 # Stands in for spark_logs.py: records its arguments and whether the feed lock is held while it
-# runs, appends STUB_ADD rows to the feed beside it, prints STUB_OUTBOUND outbound hits the way
+# runs, appends STUB_ADD inbound and STUB_ADD_OUTBOUND outbound rows to the feed beside it, prints STUB_OUTBOUND outbound hits the way
 # the real script does, exits STUB_EXIT. Only its command line is stubbed: it re-exports the real
 # module (copied beside it as spark_logs_real.py) so spark_brief.py, which imports spark_logs,
 # gets the real functions.
@@ -43,6 +43,11 @@ def main():
         for i in range(start, start + int(os.environ.get("STUB_ADD", "0"))):
             f.write(f"confirmed-ip-{i:010},185.1.4.{i},IP,medium,high,AB,"
                     "Inbound probe of WAN - Spark syslog 2026-10-21 - confirmed 2026-10-21\\n")
+        n_in = int(os.environ.get("STUB_ADD", "0"))
+        for j in range(int(os.environ.get("STUB_ADD_OUTBOUND", "0"))):
+            i = start + n_in + j
+            f.write(f"confirmed-ip-{i:010},185.1.6.{i},IP,medium,high,AB,"
+                    "Outbound destination - Spark syslog 2026-10-21 - confirmed 2026-10-21\\n")
         if os.environ.get("STUB_BAD_ROW"):
             f.write("stub-bad,github.com,Domain,high,high,AB,a row the gateway must never see\\n")
     print("3 inbound sources and 2 outbound destinations in the last 2 day(s); 3 and 2 still to check")
@@ -195,6 +200,13 @@ class DailyCheckTest(unittest.TestCase):
         self.assertIn("other.txt", self.git("diff", "--cached", "--name-only", cwd=self.repo))
         self.assertTrue((self.repo / "untracked.txt").exists())
         self.assertIn("Pushed", proc.stdout)
+
+    def test_outbound_rows_get_their_own_commit_message(self):
+        proc = self.run_script(STUB_ADD=1, STUB_ADD_OUTBOUND=1)
+
+        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+        self.assertEqual(self.subject(), "Add 2 indicators mined from the Spark's syslog, "
+                                         "each flagged by 5+ engines (1 reached from the LAN)")
 
     def test_one_added_row_gets_a_singular_message(self):
         proc = self.run_script(STUB_ADD=1)
