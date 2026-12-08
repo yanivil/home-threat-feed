@@ -111,8 +111,9 @@ rows; `vt_check.run` and `add_trusted` use it too since 2026-10-29, so an addres
 row is "in-feed" there as well (before that day only the syslog, bot, brief and news paths knew
 the ranges; `vt_check.feed_values`, which compared values only, is gone).
 
-**What the gateway's logs contribute.** Outbound destinations are *reported, never added*: a
-LAN device reaching a flagged destination is a device to look at, not a feed row. Inbound
+**What the gateway's logs contribute.** Outbound destinations are added from D16 on, at 5+ engines
+(`OUTBOUND_ADD_MIN`), except never-block hosts and shared platforms, which are only reported; a
+LAN device reaching a flagged destination is a device to look at either way. Inbound
 sources that probed the WAN 5+ times are added when the reputation service flags them (5+
 engines, being IPs), at most 20 a run. The free key allows 500 lookups a day, so a run spends
 them in this order: inbound sources (at most 20), the 40 busiest outbound addresses seen 3+ times,
@@ -1204,9 +1205,13 @@ designed page sent as a file.
   - A blocking row from the same device to the same destination address also marks the held
     hit blocked, even when the two rows name the target differently (the host name in one, the
     address in the other) and even when the blocking row is no feed match itself.
-  - A hold cut short by a stop goes out as `Got through`, the cautious side, and is never lost:
-    the watcher's `finally` releases every held hit, and the bot's SIGTERM handling waits up to
-    `WATCHER_JOIN` (10 s, inside launchd's 20) for the watcher thread to do it.
+  - A hold cut short by a stop goes out with the verdict so far (blocked if a blocking row was
+    already seen, else `Got through`, the cautious side): the watcher's `finally` releases every
+    held hit, and the bot's SIGTERM handling waits up to `WATCHER_JOIN` (10 s, inside launchd's
+    20) for the watcher thread to do it.
+  - Known limit: an unclean stop during a hold (SIGKILL, a power cut, a panic, or a flush that
+    overruns launchd's 20 s) loses that held hit, because the watcher's saved position is already
+    past it. A clean stop, including `launchctl kickstart -k`, flushes it.
 - Each alert of either kind that the watcher sends is appended to `syslog/alerts.jsonl`, one JSON
   line with time, kind, device, indicator and action, for the weekly report. The file is
   private, like everything under `syslog/`.

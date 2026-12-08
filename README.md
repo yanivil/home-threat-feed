@@ -539,8 +539,8 @@ for 60 seconds (`FEED_HOLD`) before it is sent. If a blocking row from the same 
 destination address arrives within the minute, even one that names the target differently (a host
 name in one row, its address in the other), the alert says `Blocked, check this device`;
 otherwise `Got through`. An alert is thus a minute late by design. When the bot stops during a
-hold (a restart, a reboot) the held hits go out at once as `Got through`, the cautious side, and
-are never lost.
+hold (a restart, a reboot) the held hits go out at once with the verdict so far (`Blocked, check this
+device` if a block row was already seen, otherwise `Got through`, the cautious side).
 
 Every alert is also appended, as it goes out, to `syslog/alerts.jsonl` (private, like all of `syslog/`): one
 JSON line with its time, kind (`through` or `blocked`), device, indicator and action, for the weekly
