@@ -62,7 +62,10 @@ All notable changes to this feed are recorded here.
   already seen). Design D16.
 - An outbound hit flagged by 5 or more engines is added to the feed (label `Outbound destination -
   Spark syslog <day>`) instead of only reported; one flagged by fewer is still only reported. The
-  run log's line ends `added` or `reported`. Design D16.
+  run log's line ends `added` or `reported`. The bare name of a shared platform is never added:
+  the list (`vt_check.SHARED_PLATFORMS`) now also holds hosting and dynamic-DNS names such as
+  `github.io`, `web.app`, `duckdns.org`, `ddns.net`, `hopto.org`, `sytes.net` and `ngrok.app`, so a
+  hit on one is reported and a specific host under it stays the indicator. Design D16.
 - The morning brief is sent only when something got through (an outbound hit) or the system needs
   attention (an error, a quota or unreachable stop, no capture for the day); a single failed
   lookup sends nothing, and a quiet run logs `Nothing got through; no brief sent.` The brief now

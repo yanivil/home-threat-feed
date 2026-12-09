@@ -468,7 +468,8 @@ class CheckTest(unittest.TestCase):
 
     def test_a_strong_hit_on_an_apex_of_a_shared_platform_is_reported_not_added(self):
         for platform in ("github.io", "web.app", "firebaseapp.com", "appspot.com", "r2.dev", "trycloudflare.com",
-                         "duckdns.org", "ddns.net", "myshopify.com", "azureedge.net", "windows.net"):
+                         "duckdns.org", "ddns.net", "myshopify.com", "azureedge.net", "windows.net",
+                         "hopto.org", "zapto.org", "sytes.net", "000webhostapp.com", "glitch.me", "ngrok.app"):
             with self.subTest(platform=platform):
                 self.feed.write_text(HEADER)
                 hosts = [f"{name}.tenant.{platform}" for name in ("a", "b", "c")]

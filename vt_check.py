@@ -98,6 +98,7 @@ SHARED_PLATFORMS = {
     "blogspot.com", "weebly.com", "wixsite.com", "simplex.im", "proton.me", "protonmail.com", "gmail.com",
     "github.io", "web.app", "firebaseapp.com", "appspot.com", "r2.dev", "trycloudflare.com", "duckdns.org",
     "ddns.net", "myshopify.com", "azureedge.net", "windows.net",
+    "hopto.org", "zapto.org", "sytes.net", "000webhostapp.com", "glitch.me", "ngrok.app",
     "somee.com", "sendit.sh", "firebaseio.com", "storyblok.com", "onehub.com",
     "transfer.sh", "fex.net", "sendspace.com", "premiumize.com", "gofile.io", "file.io", "anonfiles.com",
     "mediafire.com", "pixeldrain.com", "catbox.moe", "ufile.io", "filetransfer.io", "temp.sh",
