@@ -2094,3 +2094,9 @@ confirmed-ip-f7a45491a1,80.94.95.245,IP,medium,high,AB,Inbound probe of WAN - Sp
 confirmed-ip-365212ae9a,195.178.110.148,IP,medium,high,AB,Inbound probe of WAN - Spark syslog 2026-12-12 - seen in Spark logs 2026-12-12 - confirmed 2026-12-12
 confirmed-ip-26dff85ab8,100.28.153.226,IP,medium,high,AB,Inbound probe of WAN - Spark syslog 2026-12-12 - seen in Spark logs 2026-12-12 - confirmed 2026-12-12
 confirmed-ip-062843b246,18.190.15.50,IP,medium,high,AB,Inbound probe of WAN - Spark syslog 2026-12-12 - seen in Spark logs 2026-12-12 - confirmed 2026-12-12
+confirmed-domain-63c6c8fb07,wln.ink,Domain,high,high,AB,News 2026-12-08 ClickFix fake CAPTCHA crypto stealer extension - confirmed 2026-12-13
+confirmed-url-7c234aaa1f,https://wln.ink/i,URL,medium,high,AB,News 2026-12-08 ClickFix PowerShell installer delivery - confirmed 2026-12-13
+confirmed-url-4e866724ad,https://wln.ink/p,URL,medium,high,AB,News 2026-12-08 ClickFix AI agent tasking endpoint - confirmed 2026-12-13
+confirmed-domain-2ac4d4b421,pt.macbookboost.pro,Domain,low,high,AB,News 2026-12-08 Malicious browser extension fallback C2 - confirmed 2026-12-13
+confirmed-domain-a091961827,pt.macosboost.pro,Domain,low,high,AB,News 2026-12-08 Malicious browser extension fallback C2 - confirmed 2026-12-13
+confirmed-domain-06d0c600c7,c.doghodl.com,Domain,low,high,AB,News 2026-12-08 ClickFix crypto stealer upload mirror - confirmed 2026-12-13
