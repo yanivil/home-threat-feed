@@ -628,7 +628,7 @@ confirmed-ip-569e80c892,190.104.47.210,IP,high,high,AB,Inbound probe of WAN - Sp
 confirmed-ip-7679556c8b,195.211.255.90,IP,medium,high,AB,Inbound probe of WAN - Spark syslog 2026-10-22 - confirmed 2026-10-22
 confirmed-ip-011b4fa7c9,23.111.14.187,IP,medium,high,AB,Inbound probe of WAN - Spark syslog 2026-10-22 - seen in Spark logs 2026-11-28 - confirmed 2026-10-22
 confirmed-ip-aa88444d10,91.230.168.37,IP,medium,high,AB,Inbound probe of WAN - Spark syslog 2026-10-22 - confirmed 2026-10-22
-confirmed-ip-2a831bb20d,193.163.125.100,IP,medium,high,AB,Inbound probe of WAN - Spark syslog 2026-10-22 - confirmed 2026-10-22
+confirmed-ip-2a831bb20d,193.163.125.100,IP,medium,high,AB,Inbound probe of WAN - Spark syslog 2026-10-22 - seen in Spark logs 2026-12-13 - confirmed 2026-10-22
 confirmed-ip-d53f536401,85.217.149.38,IP,high,high,AB,Inbound probe of WAN - Spark syslog 2026-10-22 - seen in Spark logs 2026-11-10 - confirmed 2026-10-22
 confirmed-ip-d3e5f11ca4,91.230.168.81,IP,high,high,AB,Inbound probe of WAN - Spark syslog 2026-10-22 - confirmed 2026-10-22
 confirmed-ip-5dbbf6e1fd,193.163.125.95,IP,high,high,AB,Inbound probe of WAN - Spark syslog 2026-10-22 - seen in Spark logs 2026-12-10 - confirmed 2026-10-22
@@ -1907,7 +1907,7 @@ confirmed-domain-e68b873ad3,cloude.ai,Domain,high,high,AB,News 2026-11-12 AI typ
 confirmed-domain-d4f3ffa999,cluade.ai,Domain,low,high,AB,News 2026-11-12 AI typosquats delivering ClickFix lures - confirmed 2026-11-13
 confirmed-ip-764a407d25,216.180.246.41,IP,medium,high,AB,Inbound probe of WAN - Spark syslog 2026-11-13 - seen in Spark logs 2026-11-13 - confirmed 2026-11-13
 confirmed-ip-9658bcd128,113.57.146.66,IP,high,high,AB,Inbound probe of WAN - Spark syslog 2026-11-13 - seen in Spark logs 2026-11-13 - confirmed 2026-11-13
-confirmed-ip-11aae1de51,79.124.49.62,IP,high,high,AB,Inbound probe of WAN - Spark syslog 2026-11-13 - seen in Spark logs 2026-11-13 - confirmed 2026-11-13
+confirmed-ip-11aae1de51,79.124.49.62,IP,high,high,AB,Inbound probe of WAN - Spark syslog 2026-11-13 - seen in Spark logs 2026-12-13 - confirmed 2026-11-13
 confirmed-ip-71f833db50,89.34.90.203,IP,high,high,AB,News 2026-11-13 Fake Zillow ClickFix NetSupport RAT - confirmed 2026-11-14
 confirmed-domain-9bf2a8da02,apartments-review8509831.sbs,Domain,medium,high,AB,News 2026-11-13 Fake Zillow ClickFix NetSupport RAT - confirmed 2026-11-14
 confirmed-domain-c4a391ea03,caude.ai,Domain,medium,high,AB,News 2026-11-12 AI typosquats leading to fake installers - confirmed 2026-11-14
@@ -2100,3 +2100,11 @@ confirmed-url-4e866724ad,https://wln.ink/p,URL,medium,high,AB,News 2026-12-08 Cl
 confirmed-domain-2ac4d4b421,pt.macbookboost.pro,Domain,low,high,AB,News 2026-12-08 Malicious browser extension fallback C2 - confirmed 2026-12-13
 confirmed-domain-a091961827,pt.macosboost.pro,Domain,low,high,AB,News 2026-12-08 Malicious browser extension fallback C2 - confirmed 2026-12-13
 confirmed-domain-06d0c600c7,c.doghodl.com,Domain,low,high,AB,News 2026-12-08 ClickFix crypto stealer upload mirror - confirmed 2026-12-13
+confirmed-ip-7c5ebbb426,216.180.246.111,IP,medium,high,AB,Inbound probe of WAN - Spark syslog 2026-12-13 - seen in Spark logs 2026-12-13 - confirmed 2026-12-13
+confirmed-ip-67243b10b2,45.79.152.14,IP,medium,high,AB,Inbound probe of WAN - Spark syslog 2026-12-13 - seen in Spark logs 2026-12-13 - confirmed 2026-12-13
+confirmed-ip-f8b3822bd6,3.147.122.184,IP,medium,high,AB,Inbound probe of WAN - Spark syslog 2026-12-13 - seen in Spark logs 2026-12-13 - confirmed 2026-12-13
+confirmed-ip-98c5012491,79.124.56.222,IP,medium,high,AB,Inbound probe of WAN - Spark syslog 2026-12-13 - seen in Spark logs 2026-12-13 - confirmed 2026-12-13
+confirmed-ip-47317f86eb,93.123.109.75,IP,high,high,AB,Inbound probe of WAN - Spark syslog 2026-12-13 - seen in Spark logs 2026-12-13 - confirmed 2026-12-13
+confirmed-ip-7ae09313bc,79.124.58.250,IP,medium,high,AB,Inbound probe of WAN - Spark syslog 2026-12-13 - seen in Spark logs 2026-12-13 - confirmed 2026-12-13
+confirmed-ip-d862d20bc7,86.54.31.44,IP,medium,high,AB,Inbound probe of WAN - Spark syslog 2026-12-13 - seen in Spark logs 2026-12-13 - confirmed 2026-12-13
+confirmed-ip-b1857f7826,93.123.109.12,IP,medium,high,AB,Inbound probe of WAN - Spark syslog 2026-12-13 - seen in Spark logs 2026-12-13 - confirmed 2026-12-13
