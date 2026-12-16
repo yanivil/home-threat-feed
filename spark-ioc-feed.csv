@@ -503,7 +503,7 @@ confirmed-ip-a90b40655b,185.231.33.82,IP,high,high,AB,Inbound probe of WAN - Spa
 confirmed-ip-ec8e1f525c,151.243.11.230,IP,high,high,AB,Inbound probe of WAN - Spark syslog 2026-10-21 - seen in Spark logs 2026-11-28 - confirmed 2026-10-21
 confirmed-ip-c1218672d0,45.148.10.61,IP,high,high,AB,Inbound probe of WAN - Spark syslog 2026-10-21 - seen in Spark logs 2026-11-28 - confirmed 2026-10-21
 confirmed-ip-374455d1cb,18.217.208.51,IP,medium,high,AB,Inbound probe of WAN - Spark syslog 2026-10-21 - seen in Spark logs 2026-11-28 - confirmed 2026-10-21
-confirmed-ip-63c89433db,85.217.140.15,IP,high,high,AB,Inbound probe of WAN - Spark syslog 2026-10-21 - confirmed 2026-10-21
+confirmed-ip-63c89433db,85.217.140.15,IP,high,high,AB,Inbound probe of WAN - Spark syslog 2026-10-21 - seen in Spark logs 2026-12-16 - confirmed 2026-10-21
 confirmed-ip-bfc78e8d8f,85.217.140.14,IP,medium,high,AB,Inbound probe of WAN - Spark syslog 2026-10-21 - seen in Spark logs 2026-12-15 - confirmed 2026-10-21
 confirmed-ip-a475bd5124,85.217.140.54,IP,high,high,AB,Inbound probe of WAN - Spark syslog 2026-10-21 - seen in Spark logs 2026-12-10 - confirmed 2026-10-21
 confirmed-ip-3be0e807ca,193.163.125.104,IP,high,high,AB,Inbound probe of WAN - Spark syslog 2026-10-21 - confirmed 2026-10-21
@@ -533,9 +533,9 @@ confirmed-ip-b845d998cf,196.244.192.202,IP,medium,high,AB,Inbound probe of WAN -
 confirmed-ip-093d893a9b,150.107.38.251,IP,high,high,AB,Inbound probe of WAN - Spark syslog 2026-10-21 - seen in Spark logs 2026-11-29 - confirmed 2026-10-21
 confirmed-ip-b1c2357925,79.124.56.138,IP,medium,high,AB,Inbound probe of WAN - Spark syslog 2026-10-21 - seen in Spark logs 2026-11-28 - confirmed 2026-10-21
 confirmed-ip-778d41dbc3,193.163.125.97,IP,medium,high,AB,Inbound probe of WAN - Spark syslog 2026-10-21 - seen in Spark logs 2026-12-11 - confirmed 2026-10-21
-confirmed-ip-e22101e7fd,193.163.125.82,IP,medium,high,AB,Inbound probe of WAN - Spark syslog 2026-10-21 - confirmed 2026-10-21
+confirmed-ip-e22101e7fd,193.163.125.82,IP,medium,high,AB,Inbound probe of WAN - Spark syslog 2026-10-21 - seen in Spark logs 2026-12-16 - confirmed 2026-10-21
 confirmed-ip-873be2bc1d,45.135.193.198,IP,high,high,AB,Inbound probe of WAN - Spark syslog 2026-10-21 - seen in Spark logs 2026-12-03 - confirmed 2026-10-21
-confirmed-ip-fb1f1cb28a,193.163.125.80,IP,high,high,AB,Inbound probe of WAN - Spark syslog 2026-10-21 - confirmed 2026-10-21
+confirmed-ip-fb1f1cb28a,193.163.125.80,IP,high,high,AB,Inbound probe of WAN - Spark syslog 2026-10-21 - seen in Spark logs 2026-12-16 - confirmed 2026-10-21
 confirmed-ip-82488cbcb7,93.174.95.106,IP,high,high,AB,Inbound probe of WAN - Spark syslog 2026-10-21 - seen in Spark logs 2026-11-28 - confirmed 2026-10-21
 confirmed-ip-05c5df2799,66.132.172.250,IP,medium,high,AB,Inbound probe of WAN - Spark syslog 2026-10-21 - seen in Spark logs 2026-11-28 - confirmed 2026-10-21
 confirmed-ip-9f6232c6dc,94.154.43.63,IP,high,high,AB,Inbound probe of WAN - Spark syslog 2026-10-21 - seen in Spark logs 2026-10-29 - confirmed 2026-10-21
@@ -1834,7 +1834,7 @@ confirmed-ip-5cfc38a500,193.9.44.239,IP,medium,high,AB,Inbound probe of WAN - Sp
 confirmed-domain-e3a74f52fa,js-static.cfd,Domain,high,high,AB,News 2026-10-29 ClickFix fake Cloudflare verification pages - confirmed 2026-11-01
 confirmed-url-4f81b47faa,https://js-static.cfd/embed.js?v=24,URL,low,high,AB,News 2026-10-29 ClickFix fake Cloudflare verification pages - confirmed 2026-11-01
 confirmed-url-3aa290c1f2,https://cf-id.com/?ray-id=nz0ovm2jq2g68i,URL,low,high,AB,News 2026-10-29 ClickFix fake Cloudflare verification pages - confirmed 2026-11-01
-confirmed-ip-3b1866c0d4,216.180.246.195,IP,medium,high,AB,Inbound probe of WAN - Spark syslog 2026-11-01 - seen in Spark logs 2026-11-01 - confirmed 2026-11-01
+confirmed-ip-3b1866c0d4,216.180.246.195,IP,medium,high,AB,Inbound probe of WAN - Spark syslog 2026-11-01 - seen in Spark logs 2026-12-16 - confirmed 2026-11-01
 confirmed-ip-85d1f10391,45.90.13.169,IP,high,high,AB,News 2026-10-28 router and camera botnet infrastructure - confirmed 2026-11-02
 confirmed-ip-a0498dbdd2,62.210.142.21,IP,high,high,AB,Inbound probe of WAN - Spark syslog 2026-11-03 - seen in Spark logs 2026-11-03 - confirmed 2026-11-03
 confirmed-ip-c2b09a988b,81.12.33.38,IP,high,high,AB,Inbound probe of WAN - Spark syslog 2026-11-03 - seen in Spark logs 2026-11-03 - confirmed 2026-11-03
@@ -2134,3 +2134,16 @@ confirmed-ip-6e8fc50b2e,150.129.10.54,IP,medium,high,AB,Inbound probe of WAN - S
 confirmed-ip-b2d92160fd,93.123.109.9,IP,medium,high,AB,Inbound probe of WAN - Spark syslog 2026-12-15 - seen in Spark logs 2026-12-15 - confirmed 2026-12-15
 confirmed-ip-44a856927b,85.217.149.25,IP,high,high,AB,Inbound probe of WAN - Spark syslog 2026-12-15 - seen in Spark logs 2026-12-15 - confirmed 2026-12-15
 confirmed-ip-d2cbfa1d37,85.217.149.58,IP,high,high,AB,Inbound probe of WAN - Spark syslog 2026-12-15 - seen in Spark logs 2026-12-15 - confirmed 2026-12-15
+confirmed-ip-a5b91ef7f1,180.149.125.225,IP,medium,high,AB,Inbound probe of WAN - Spark syslog 2026-12-16 - seen in Spark logs 2026-12-16 - confirmed 2026-12-16
+confirmed-ip-5d88567562,85.217.149.71,IP,high,high,AB,Inbound probe of WAN - Spark syslog 2026-12-16 - seen in Spark logs 2026-12-16 - confirmed 2026-12-16
+confirmed-ip-78fbec57d0,85.217.149.19,IP,high,high,AB,Inbound probe of WAN - Spark syslog 2026-12-16 - seen in Spark logs 2026-12-16 - confirmed 2026-12-16
+confirmed-ip-9677b75ea1,93.123.109.82,IP,medium,high,AB,Inbound probe of WAN - Spark syslog 2026-12-16 - seen in Spark logs 2026-12-16 - confirmed 2026-12-16
+confirmed-ip-542a1e90aa,195.178.110.150,IP,medium,high,AB,Inbound probe of WAN - Spark syslog 2026-12-16 - seen in Spark logs 2026-12-16 - confirmed 2026-12-16
+confirmed-ip-f2743a7617,85.217.149.22,IP,high,high,AB,Inbound probe of WAN - Spark syslog 2026-12-16 - seen in Spark logs 2026-12-16 - confirmed 2026-12-16
+confirmed-ip-fcb6032991,79.124.40.114,IP,medium,high,AB,Inbound probe of WAN - Spark syslog 2026-12-16 - seen in Spark logs 2026-12-16 - confirmed 2026-12-16
+confirmed-ip-79ae11161a,79.124.58.110,IP,medium,high,AB,Inbound probe of WAN - Spark syslog 2026-12-16 - seen in Spark logs 2026-12-16 - confirmed 2026-12-16
+confirmed-ip-f2f6a70b2b,85.217.149.31,IP,high,high,AB,Inbound probe of WAN - Spark syslog 2026-12-16 - seen in Spark logs 2026-12-16 - confirmed 2026-12-16
+confirmed-ip-7c3f792524,85.217.149.21,IP,high,high,AB,Inbound probe of WAN - Spark syslog 2026-12-16 - seen in Spark logs 2026-12-16 - confirmed 2026-12-16
+confirmed-ip-f76a669f51,35.210.48.178,IP,medium,high,AB,Inbound probe of WAN - Spark syslog 2026-12-16 - seen in Spark logs 2026-12-16 - confirmed 2026-12-16
+confirmed-ip-fc5e9f07b5,79.124.56.254,IP,medium,high,AB,Inbound probe of WAN - Spark syslog 2026-12-16 - seen in Spark logs 2026-12-16 - confirmed 2026-12-16
+confirmed-ip-7fee16b21e,185.218.86.12,IP,medium,high,AB,Inbound probe of WAN - Spark syslog 2026-12-16 - seen in Spark logs 2026-12-16 - confirmed 2026-12-16
