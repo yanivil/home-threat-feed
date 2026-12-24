@@ -1335,6 +1335,96 @@ second. One whois connection a week. No reputation lookups beyond today's.
 - The README, the CHANGELOG, section 2 above, D6's "every run ends with one Telegram message",
   and the wiki's How-it-works page, all updated in the same build.
 
+### D17. The news check asks again, looks again after a day, and catches up (requested 2026-12-24)
+
+**Request.** The news check of Sunday 2026-12-20 found nothing because the model opened no
+report, and nothing said so. The owner asked for a retry, and for two more things: a second
+lookup of the indicators a report names but too few engines flag, since they expect the count to
+rise after 24 hours, and a later lookup for what the lookup limit left out.
+
+**Findings** (the news log of 2026-10-30 to 2026-12-24: 33 model calls, 360 indicators looked up).
+- *Empty calls.* Three calls opened no page and named nothing (2026-11-03, 2026-11-24 and
+  2026-12-20), and each ended as `No candidates today`, exit 0. The other 30 all opened a page and
+  named something, so the two signs together tell an unread week from a quiet one. The next call
+  after each of the three was the same request and read normally (87, 30 and 62 named). One in
+  eleven is about five Sundays a year.
+- *Counts do rise.* 159 of the 360 were under the bar at their first lookup. 68 of those were
+  looked up again 4 to 6 days later, because a report still named them, and 21 of the 68 (31%)
+  had passed the bar, three of them from 0 engines. Nothing is known about 24 hours: the code never
+  looks again within three days.
+- *Second looks have stopped.* They happened only because the job ran daily. Since it runs weekly
+  (D15) an indicator is looked up once, unless a report of the next week names it again.
+- *What the limit left out.* The cap of 40 lookups dropped 119 candidates in four runs (59, 16, 22
+  and 22). Daily, most came back the next morning. Weekly, they are lost, and so is what a quota
+  stop or an unanswered lookup leaves.
+- *There is room.* The news check's 40 lookups a day are used on Sundays only.
+- *Why the model stops early* is unknown, because the log keeps none of its words. The API's
+  documentation does not say whether a page that failed to load is in the `fetches` count.
+
+**Approaches.**
+- *Wake the news job every morning, and call the model only while the week is unread*
+  (recommended). It has the lock, the lint, the lookups, the commit and the notices already, and
+  its share of the quota is free on the other six days.
+- *A step inside the 07:30 daily check.* No schedule change, but it lengthens the lock window and
+  adds failure paths to the job that matters most.
+- *Only the next Sunday's run.* No new schedule, but seven days late instead of one, and the old
+  indicators compete with the new week's for the same 40 lookups.
+
+**Decision proposed.**
+
+*1. An unread week is asked again.*
+- An answer is unread when the call opened no page (`fetches` is 0) and named no indicator.
+  `news_agent.py` then waits `RETRY_WAIT` (30 s) and sends the same request once more. The second
+  answer stands if it opened a page or named an indicator.
+- If both are unread, Telegram gets one line: `News check failed: the model opened no report in
+  two tries; it asks again tomorrow`. The job runs every morning, so the next one asks again, until
+  the week is read. This also makes up for a rejected key, an outage and a Mac that was off on
+  Sunday.
+- The log gains the end of the model's own words for each unread answer, stripped of hidden
+  characters, and the error code of any page that failed to load. This stays on the Mac.
+
+*2. Under the bar: look again after 24 hours.*
+- An indicator from a report that gets a verdict under the bar (3 engines for names and URLs, 5
+  for addresses), or that the service does not know, goes on a waiting list,
+  `syslog/news-waiting.json`, with its label.
+- It is looked up again 1, 3 and 6 days after the first lookup. The first is the owner's 24 hours.
+  The other two are there because the evidence is for 4 to 6 days. It is added the first time it
+  passes the bar and leaves the list then, or after the third look.
+- The bar does not change. A report alone still never adds a row.
+
+*3. What the limit left out waits for the next morning.*
+- Candidates over the cap, and those left unchecked by a quota stop or an unanswered lookup, go on
+  the same list and are looked up on the following mornings, for up to seven days.
+
+*The mornings.*
+- Every day at 06:30, at most 40 lookups: the new reports' candidates first, then what was never
+  looked up, then second looks, nearest the bar first. The heaviest week so far would need under
+  200 lookups after its Sunday, and the six mornings give 240.
+- A morning with nothing due takes no lock and sends nothing. Added rows are committed and pushed
+  as today, `Add N indicators from news <date>`, and counted in the weekly report.
+- The first run puts the last seven days' under-bar verdicts on the list. The 22 names dropped on
+  2026-12-24 were not written down, so they return only if a report names them again.
+
+**Not included.** The addresses that probe the gateway. Of 27 that had 1 to 4 engines and were
+looked up again a month or more later, 4 had passed the bar, the gateway drops them all anyway, and
+the daily check mines its own leftovers again the next morning.
+
+**Cost.** Lookups are free. The bot and runs by hand share 60 lookups a day on every day again,
+as before D15. The model is still called once in a normal week, $1.24 on average ($0.51 to $2.42);
+an unread call costs $0.26 to $0.31 on top. The lookups end by about 06:45, before the 07:30 check.
+
+**Known limits.**
+- 24 hours may turn out too early for most. The log shows which look added a row, so a look that
+  adds nothing can go.
+- A call that opens one page and reads little is not caught.
+- An indicator that no engine picks up within six days is dropped, as today.
+
+**Left to the builder.** Tests first, in `tests/test_news_agent.py` and `tests/test_news_check.py`.
+The file's exact form, how a run by hand asks for a new reading in a week already read, and the
+exit statuses. `launchd/com.spark-ioc-feed.news.plist` loses its `Weekday`; the installed
+LaunchAgent is replaced after the merge, on the owner's word. The README, the CHANGELOG, section 2
+and the wiki in the same build.
+
 ## 5. Operating it
 
 - Is the system up? Send `/status` to the bot first: five lines, the receiver, the last daily
@@ -1408,3 +1498,6 @@ second. One whois connection a week. No reputation lookups beyond today's.
     morning brief only when needed, and a weekly report of every inbound attempt on Sundays (D16).
     The build plan is `docs/superpowers/plans/2026-12-08-d16-alerts-weekly.md`; merging, installing
     the weekly LaunchAgent and the wiki change follow the owner's word.
+12. Designed 2026-12-24, waiting for the owner's approval: the news job wakes every morning, asks
+    the model again when it opened no report, looks up again after 1, 3 and 6 days what too few
+    engines flagged, and catches up on what the lookup limit left out (D17).
