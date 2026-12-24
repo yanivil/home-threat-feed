@@ -2231,3 +2231,14 @@ confirmed-ip-4f5144c6fe,79.124.58.218,IP,high,high,AB,Inbound probe of WAN - Spa
 confirmed-ip-4318281650,35.210.54.75,IP,medium,high,AB,Inbound probe of WAN - Spark syslog 2026-12-24 - seen in Spark logs 2026-12-24 - confirmed 2026-12-24
 confirmed-ip-7f6a49e243,89.248.172.9,IP,high,high,AB,Inbound probe of WAN - Spark syslog 2026-12-24 - seen in Spark logs 2026-12-24 - confirmed 2026-12-24
 confirmed-ip-54084f7176,160.119.71.86,IP,medium,high,AB,Inbound probe of WAN - Spark syslog 2026-12-24 - seen in Spark logs 2026-12-24 - confirmed 2026-12-24
+confirmed-url-746391aaf0,https://www.myrealgames.com/files/setup-instaler.exe,URL,low,high,AB,News 2026-12-23 Hijacked game sites deliver loader - confirmed 2026-12-24
+confirmed-url-71e22ae393,https://www.myrealgames.com/files/setup-installer.exe,URL,low,high,AB,News 2026-12-23 Hijacked game sites deliver loader - confirmed 2026-12-24
+confirmed-url-28e302f6fa,https://www.myrealgames.com/files/setup-file.exe,URL,low,high,AB,News 2026-12-23 Hijacked game sites deliver loader - confirmed 2026-12-24
+confirmed-url-b621dce41e,https://www.myrealgames.com/files/Installer-setup.exe,URL,low,high,AB,News 2026-12-23 Hijacked game sites deliver loader - confirmed 2026-12-24
+confirmed-url-62fbccbc2d,https://www.myrealgames.com/files/dl.php,URL,low,high,AB,News 2026-12-23 Hijacked game sites deliver loader - confirmed 2026-12-24
+confirmed-url-1027e1a846,http://48.102.161.144:8901/setup-instaler.exe,URL,low,high,AB,News 2026-12-23 Hijacked game sites deliver loader - confirmed 2026-12-24
+confirmed-domain-200107e06a,moooooooooooops.cv,Domain,high,high,AB,News 2026-12-23 Game download loader bot C2 - confirmed 2026-12-24
+confirmed-domain-82a76fe2e2,intelij.cv,Domain,high,high,AB,News 2026-12-23 Game download loader bot C2 - confirmed 2026-12-24
+confirmed-domain-b5de749560,msicenterservice.com,Domain,high,high,AB,News 2026-12-23 Game download loader bot C2 - confirmed 2026-12-24
+confirmed-domain-b1f8db245d,mops.to,Domain,high,high,AB,News 2026-12-23 Game download loader bot C2 - confirmed 2026-12-24
+confirmed-ip-0210a8588e,192.162.199.167,IP,high,high,AB,News 2026-12-23 Game download loader bot C2 - confirmed 2026-12-24
