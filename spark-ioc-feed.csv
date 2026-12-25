@@ -1928,7 +1928,7 @@ confirmed-ip-2909c66f91,91.92.42.178,IP,high,high,AB,Inbound probe of WAN - Spar
 confirmed-ip-28ceb63130,216.180.246.56,IP,medium,high,AB,Inbound probe of WAN - Spark syslog 2026-11-15 - seen in Spark logs 2026-11-15 - confirmed 2026-11-15
 confirmed-ip-0c3b6bac94,216.158.235.118,IP,medium,high,AB,Inbound probe of WAN - Spark syslog 2026-11-15 - seen in Spark logs 2026-11-15 - confirmed 2026-11-15
 confirmed-domain-bb73d589ae,cheatseller.com,Domain,low,high,AB,News 2026-11-10 RevStealer game cheat distribution hub - confirmed 2026-11-16
-confirmed-ip-5c53fa3af7,216.180.246.165,IP,medium,high,AB,Inbound probe of WAN - Spark syslog 2026-11-16 - seen in Spark logs 2026-11-16 - confirmed 2026-11-16
+confirmed-ip-5c53fa3af7,216.180.246.165,IP,medium,high,AB,Inbound probe of WAN - Spark syslog 2026-11-16 - seen in Spark logs 2026-12-25 - confirmed 2026-11-16
 confirmed-ip-db9ef091d3,79.124.58.134,IP,medium,high,AB,Inbound probe of WAN - Spark syslog 2026-11-16 - seen in Spark logs 2026-12-18 - confirmed 2026-11-16
 confirmed-domain-525b43c0e0,anthropiv.com,Domain,medium,high,AB,News 2026-11-12 AI tool typosquat malware lure - confirmed 2026-11-17
 confirmed-domain-64538b1811,chstgpt.com,Domain,medium,high,AB,News 2026-11-12 AI tool typosquat malware lure - confirmed 2026-11-17
@@ -1987,7 +1987,7 @@ confirmed-domain-0ba428fc55,allyunitybn.com,Domain,low,high,AB,News 2026-11-16 F
 confirmed-domain-f64edd3826,securecapitalcorporationlimited.com,Domain,high,high,AB,News 2026-11-16 Fake online bank credential phishing - confirmed 2026-11-20
 confirmed-domain-14def3d85b,hyperionglobalholdings.com,Domain,low,high,AB,News 2026-11-16 Fake online bank credential phishing - confirmed 2026-11-20
 confirmed-domain-3146d60507,mypgsweep.com,Domain,medium,high,AB,News 2026-11-16 Brand typosquats routing to scams - confirmed 2026-11-20
-confirmed-ip-c80293090a,216.180.246.234,IP,medium,high,AB,Inbound probe of WAN - Spark syslog 2026-11-20 - seen in Spark logs 2026-11-20 - confirmed 2026-11-20
+confirmed-ip-c80293090a,216.180.246.234,IP,medium,high,AB,Inbound probe of WAN - Spark syslog 2026-11-20 - seen in Spark logs 2026-12-25 - confirmed 2026-11-20
 confirmed-ip-dd305b0535,216.180.246.118,IP,medium,high,AB,Inbound probe of WAN - Spark syslog 2026-11-21 - seen in Spark logs 2026-11-21 - confirmed 2026-11-21
 confirmed-ip-d4a1d0f8c9,216.180.246.64,IP,medium,high,AB,Inbound probe of WAN - Spark syslog 2026-11-22 - seen in Spark logs 2026-11-22 - confirmed 2026-11-22
 confirmed-domain-a5cc322add,c2ws.brokerok.org,Domain,medium,high,AB,News 2026-11-18 Bazuka Android banking trojan C2 - confirmed 2026-11-23
@@ -2242,3 +2242,20 @@ confirmed-domain-82a76fe2e2,intelij.cv,Domain,high,high,AB,News 2026-12-23 Game 
 confirmed-domain-b5de749560,msicenterservice.com,Domain,high,high,AB,News 2026-12-23 Game download loader bot C2 - confirmed 2026-12-24
 confirmed-domain-b1f8db245d,mops.to,Domain,high,high,AB,News 2026-12-23 Game download loader bot C2 - confirmed 2026-12-24
 confirmed-ip-0210a8588e,192.162.199.167,IP,high,high,AB,News 2026-12-23 Game download loader bot C2 - confirmed 2026-12-24
+confirmed-ip-06c9504510,219.153.113.97,IP,medium,high,AB,Inbound probe of WAN - Spark syslog 2026-12-25 - seen in Spark logs 2026-12-25 - confirmed 2026-12-25
+confirmed-ip-8ed83e895e,195.211.191.112,IP,medium,high,AB,Inbound probe of WAN - Spark syslog 2026-12-25 - seen in Spark logs 2026-12-25 - confirmed 2026-12-25
+confirmed-ip-6a9490c4b6,86.54.31.32,IP,high,high,AB,Inbound probe of WAN - Spark syslog 2026-12-25 - seen in Spark logs 2026-12-25 - confirmed 2026-12-25
+confirmed-ip-56a569a4cd,47.57.232.232,IP,medium,high,AB,Inbound probe of WAN - Spark syslog 2026-12-25 - seen in Spark logs 2026-12-25 - confirmed 2026-12-25
+confirmed-ip-3f3734f079,193.163.125.213,IP,medium,high,AB,Inbound probe of WAN - Spark syslog 2026-12-25 - seen in Spark logs 2026-12-25 - confirmed 2026-12-25
+confirmed-ip-524cf72a29,47.57.242.119,IP,medium,high,AB,Inbound probe of WAN - Spark syslog 2026-12-25 - seen in Spark logs 2026-12-25 - confirmed 2026-12-25
+confirmed-ip-26dc85f329,188.92.79.113,IP,medium,high,AB,Inbound probe of WAN - Spark syslog 2026-12-25 - seen in Spark logs 2026-12-25 - confirmed 2026-12-25
+confirmed-ip-26c8afc4e4,86.54.31.34,IP,high,high,AB,Inbound probe of WAN - Spark syslog 2026-12-25 - seen in Spark logs 2026-12-25 - confirmed 2026-12-25
+confirmed-ip-7e435a470a,80.82.65.153,IP,medium,high,AB,Inbound probe of WAN - Spark syslog 2026-12-25 - seen in Spark logs 2026-12-25 - confirmed 2026-12-25
+confirmed-ip-e9037757a5,95.168.174.240,IP,medium,high,AB,Inbound probe of WAN - Spark syslog 2026-12-25 - seen in Spark logs 2026-12-25 - confirmed 2026-12-25
+confirmed-ip-5ce7e07100,193.163.125.189,IP,high,high,AB,Inbound probe of WAN - Spark syslog 2026-12-25 - seen in Spark logs 2026-12-25 - confirmed 2026-12-25
+confirmed-ip-8513743860,193.163.125.196,IP,medium,high,AB,Inbound probe of WAN - Spark syslog 2026-12-25 - seen in Spark logs 2026-12-25 - confirmed 2026-12-25
+confirmed-ip-61e1b8b551,69.12.71.34,IP,medium,high,AB,Inbound probe of WAN - Spark syslog 2026-12-25 - seen in Spark logs 2026-12-25 - confirmed 2026-12-25
+confirmed-ip-a2ba307fca,85.217.149.1,IP,high,high,AB,Inbound probe of WAN - Spark syslog 2026-12-25 - seen in Spark logs 2026-12-25 - confirmed 2026-12-25
+confirmed-ip-61a5483117,45.135.193.46,IP,medium,high,AB,Inbound probe of WAN - Spark syslog 2026-12-25 - seen in Spark logs 2026-12-25 - confirmed 2026-12-25
+confirmed-ip-13efa78eff,35.210.232.10,IP,medium,high,AB,Inbound probe of WAN - Spark syslog 2026-12-25 - seen in Spark logs 2026-12-25 - confirmed 2026-12-25
+confirmed-ip-814a5a733b,8.212.10.159,IP,medium,high,AB,Inbound probe of WAN - Spark syslog 2026-12-25 - seen in Spark logs 2026-12-25 - confirmed 2026-12-25
