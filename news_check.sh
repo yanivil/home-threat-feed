@@ -57,7 +57,7 @@ lock=syslog/.feed-lock
 locked=    # set while the lock is this run's
 
 log() { printf '%s %s\n' "$(date '+%Y-%m-%d %H:%M:%S')" "$*"; }
-notify() { osascript -e "display notification \"$1\" with title \"Spark IoC feed\"" >/dev/null 2>&1 || true; }
+notify() { osascript -e "display notification \"$(printf '%s' "$1" | tr '"' "'")\" with title \"Spark IoC feed\"" >/dev/null 2>&1 || true; }
 # Give the feed lock back (only when it is ours, and once): once given back, the lock may be the bot's.
 release_lock() {
     if [ -n "$locked" ]; then

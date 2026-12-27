@@ -274,6 +274,7 @@ class NewsCheckTest(unittest.TestCase):
         self.assertFalse(self.sleeps.exists())
         self.assertFalse(self.lock.exists())
         self.assertEqual(self.notifications.read_text().count("\n"), 1)
+        self.assertIn("(README, 'News agent')", self.notifications.read_text(), "a double quote would end the AppleScript text")
 
     def test_an_unreachable_model_fails_with_a_notice(self):
         proc = self.run_script(STUB_AGENT_EXIT=2, STUB_CANDIDATES=0)

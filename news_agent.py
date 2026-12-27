@@ -46,6 +46,7 @@ import time
 import unicodedata
 from collections import Counter, namedtuple
 from datetime import date, timedelta
+from http.client import HTTPException
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -463,7 +464,8 @@ def _waiting_entry(label, due):
 def load_waiting(directory, today):
     """{"read": the day the week's reports were last read, or None, "waiting": {indicator: its entry}} from
     WAITING_NAME. Without the file, before the first run, it is built from the candidates files: the last one
-    that names anything is the last reading, and what the last REPORT_DAYS days' files name is put on the list
+    with a verdict for a name is the last reading (a dry run records none, and names over its limit are not in
+    its file), and what the last REPORT_DAYS days' files name is put on the list
     unless its verdict (news-checked.json) reached the bar."""
     path = directory / WAITING_NAME
     if path.exists():
@@ -475,7 +477,9 @@ def load_waiting(directory, today):
         named = vt_check.read_indicators([str(file)], []) if match else []
         if not named:
             continue
-        day = state["read"] = match.group(1)
+        day = match.group(1)
+        if any(str((verdicts.get(value) or {}).get("checked", "")) >= day for value, _ in named):
+            state["read"] = day
         if day < _days(today, -REPORT_DAYS):
             continue
         for value, label in named:
@@ -603,7 +607,7 @@ def _read(args, http, say, feed_text, allow):
     except NewsUnavailable as e:
         say(f"news agent: {e}")
         return (5 if isinstance(e, WeekUnread) else 2), []
-    except OSError as e:  # URLError, timeouts
+    except (OSError, HTTPException) as e:  # URLError, timeouts, a reply cut off in transit
         say(f"news agent: {getattr(e, 'reason', None) or e}")
         return 2, []
     kept, dropped = select(candidates, today=args.today, feed_text=feed_text, cache=recent_lookups(args.dir), allow=allow)

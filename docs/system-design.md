@@ -1434,7 +1434,8 @@ show:
   at its end with one notice.
 - A page counts as opened when it came back in the reply, or when the API's own count exceeds the
   failures, because its documentation does not say whether that count includes failed pages.
-- A name that a new week's report repeats starts over: a lookup that day, then 1, 3 and 6 days later.
+- A name that a new week's report repeats starts over, unless it was looked up in the last three days.
+  That is most often so, since a name first looked up on a Sunday has its last look on the Saturday.
 - A name whose lookup keeps failing stays due for seven days, and each of those mornings sends the
   failure notice. No news lookup had failed by 2026-12-24.
 

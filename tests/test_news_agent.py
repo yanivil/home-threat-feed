@@ -3,6 +3,7 @@ patched. Every indicator here is a stand-in (documentation addresses, `.example`
 
 import contextlib
 import copy
+import http.client
 import io
 import json
 import tempfile
@@ -767,6 +768,13 @@ class MainTests(unittest.TestCase):
         self.assertEqual(self.file(TODAY), [])
         self.assertIn("0 to look up today; 1 more on the waiting list", self.out.getvalue())
 
+    def test_a_first_dry_run_is_no_reading_and_loses_no_name(self):
+        http = FakeHttp(answer(reply_text(*[cand(f"n{i}.example") for i in range(3)])))
+        for extra in (["--dry-run"], []):
+            self.main("--max-candidates", "2", *extra, http=http, stored={"ANTHROPIC_API_KEY": "k"})
+        self.assertEqual(len(http.calls), 2)
+        self.assertEqual(list(self.state()["waiting"]), ["n0.example", "n1.example", "n2.example"])
+
     def test_ask_reads_a_week_already_read_again(self):
         self.wait(read="2026-10-28", waiting={})
         http = FakeHttp(answer(reply_text(cand("bad.example"))))
@@ -787,6 +795,13 @@ class MainTests(unittest.TestCase):
         self.assertEqual(slept, [news_agent.RETRY_WAIT])
         self.assertEqual(self.file(TODAY), ["slow.example"])
         self.assertEqual(self.state()["read"], "2026-10-18", "still unread: the next morning asks again")
+
+    def test_a_reply_cut_off_in_transit_is_exit_2_and_the_second_looks_go_on(self):
+        self.wait(read=None, waiting={"slow.example": entry(first="2026-10-28", engines=2)})
+        cut = FakeHttp(http.client.IncompleteRead(b"partial"))
+        self.assertEqual(self.main(http=cut, stored={"ANTHROPIC_API_KEY": "k"}), 2)
+        self.assertEqual((self.file(TODAY), self.state()["read"]), (["slow.example"], None))
+        self.assertIn("news agent: IncompleteRead", self.out.getvalue())
 
     def test_a_dry_run_writes_the_candidates_and_leaves_the_list_alone(self):
         code = self.main("--dry-run", http=FakeHttp(answer(reply_text(cand("bad.example")))), stored={"ANTHROPIC_API_KEY": "k"})
