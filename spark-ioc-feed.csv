@@ -2269,3 +2269,15 @@ confirmed-ip-a957745dcc,85.187.219.8,IP,medium,high,AB,Inbound probe of WAN - Sp
 confirmed-ip-640a8146b9,77.239.124.162,IP,high,high,AB,Inbound probe of WAN - Spark syslog 2026-12-26 - seen in Spark logs 2026-12-26 - confirmed 2026-12-26
 confirmed-ip-d77c359255,69.5.169.70,IP,medium,high,AB,Inbound probe of WAN - Spark syslog 2026-12-26 - seen in Spark logs 2026-12-26 - confirmed 2026-12-26
 confirmed-ip-35b388c0a5,35.210.157.247,IP,medium,high,AB,Inbound probe of WAN - Spark syslog 2026-12-26 - seen in Spark logs 2026-12-26 - confirmed 2026-12-26
+confirmed-domain-46281c1ced,m1xed.onl,Domain,high,high,AB,News 2026-12-23 Fake AI skills deliver infostealer - confirmed 2026-12-27
+confirmed-domain-1fc11e3eba,fruit9.wiki,Domain,high,high,AB,News 2026-12-23 Fake AI skills deliver infostealer - confirmed 2026-12-27
+confirmed-domain-60f562f7c8,fl4vour.onl,Domain,high,high,AB,News 2026-12-23 Fake AI skills deliver infostealer - confirmed 2026-12-27
+confirmed-domain-46ed8b805d,relay-sync-oxc.surge.sh,Domain,medium,high,AB,News 2026-12-23 Fake AI skills deliver infostealer - confirmed 2026-12-27
+confirmed-domain-bd99dae1ac,next-sdk.surge.sh,Domain,medium,high,AB,News 2026-12-23 Fake AI skills deliver infostealer - confirmed 2026-12-27
+confirmed-domain-bb3e7c413b,vercel-react-kit.surge.sh,Domain,medium,high,AB,News 2026-12-23 Fake AI skills deliver infostealer - confirmed 2026-12-27
+confirmed-domain-1ff3b4890e,shadcn-tokens-ui.surge.sh,Domain,medium,high,AB,News 2026-12-23 Fake AI skills deliver infostealer - confirmed 2026-12-27
+confirmed-domain-90f34cd1c4,mcp-server-pro.surge.sh,Domain,medium,high,AB,News 2026-12-23 Fake AI skills deliver infostealer - confirmed 2026-12-27
+confirmed-domain-20a69b9ef3,ai-video-gen-kit.surge.sh,Domain,medium,high,AB,News 2026-12-23 Fake AI skills deliver infostealer - confirmed 2026-12-27
+confirmed-domain-400fb36f77,cursor-rules-hub.surge.sh,Domain,medium,high,AB,News 2026-12-23 Fake AI skills deliver infostealer - confirmed 2026-12-27
+confirmed-domain-323be9b515,temporarily-handhelds-cornell-standards.trycloudflare.com,Domain,medium,high,AB,News 2026-12-23 Fake AI skills dropper telemetry - confirmed 2026-12-27
+confirmed-domain-4d6e8f6ee6,accommodate-titanium-managing-consistent.trycloudflare.com,Domain,medium,high,AB,News 2026-12-23 Fake AI skills dropper telemetry - confirmed 2026-12-27
