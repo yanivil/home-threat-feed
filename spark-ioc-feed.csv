@@ -2281,3 +2281,14 @@ confirmed-domain-20a69b9ef3,ai-video-gen-kit.surge.sh,Domain,medium,high,AB,News
 confirmed-domain-400fb36f77,cursor-rules-hub.surge.sh,Domain,medium,high,AB,News 2026-12-23 Fake AI skills deliver infostealer - confirmed 2026-12-27
 confirmed-domain-323be9b515,temporarily-handhelds-cornell-standards.trycloudflare.com,Domain,medium,high,AB,News 2026-12-23 Fake AI skills dropper telemetry - confirmed 2026-12-27
 confirmed-domain-4d6e8f6ee6,accommodate-titanium-managing-consistent.trycloudflare.com,Domain,medium,high,AB,News 2026-12-23 Fake AI skills dropper telemetry - confirmed 2026-12-27
+confirmed-ip-ce2a71a1f7,102.220.160.47,IP,high,high,AB,Inbound probe of WAN - Spark syslog 2026-12-27 - seen in Spark logs 2026-12-27 - confirmed 2026-12-27
+confirmed-ip-a9ebaebcae,194.180.49.217,IP,medium,high,AB,Inbound probe of WAN - Spark syslog 2026-12-27 - seen in Spark logs 2026-12-27 - confirmed 2026-12-27
+confirmed-ip-1cb9f80e25,82.147.85.101,IP,high,high,AB,Inbound probe of WAN - Spark syslog 2026-12-27 - seen in Spark logs 2026-12-27 - confirmed 2026-12-27
+confirmed-ip-b63d6397a8,78.128.114.178,IP,medium,high,AB,Inbound probe of WAN - Spark syslog 2026-12-27 - seen in Spark logs 2026-12-27 - confirmed 2026-12-27
+confirmed-ip-d7f7056dad,85.217.149.17,IP,medium,high,AB,Inbound probe of WAN - Spark syslog 2026-12-27 - seen in Spark logs 2026-12-27 - confirmed 2026-12-27
+confirmed-ip-9edd9bc9e3,85.217.149.0,IP,high,high,AB,Inbound probe of WAN - Spark syslog 2026-12-27 - seen in Spark logs 2026-12-27 - confirmed 2026-12-27
+confirmed-ip-90c1746ed6,85.217.149.44,IP,medium,high,AB,Inbound probe of WAN - Spark syslog 2026-12-27 - seen in Spark logs 2026-12-27 - confirmed 2026-12-27
+confirmed-ip-eeaa790996,94.26.90.201,IP,medium,high,AB,Inbound probe of WAN - Spark syslog 2026-12-27 - seen in Spark logs 2026-12-27 - confirmed 2026-12-27
+confirmed-ip-91e47b669e,93.123.109.214,IP,high,high,AB,Inbound probe of WAN - Spark syslog 2026-12-27 - seen in Spark logs 2026-12-27 - confirmed 2026-12-27
+confirmed-ip-50c969f494,85.217.149.4,IP,medium,high,AB,Inbound probe of WAN - Spark syslog 2026-12-27 - seen in Spark logs 2026-12-27 - confirmed 2026-12-27
+confirmed-ip-ac5f4227cf,35.210.83.18,IP,medium,high,AB,Inbound probe of WAN - Spark syslog 2026-12-27 - seen in Spark logs 2026-12-27 - confirmed 2026-12-27
