@@ -1,11 +1,14 @@
 #!/bin/bash
-# The once-a-day news check for the Spark IoC feed, run by launchd/com.spark-ioc-feed.news.plist
-# at 06:30 (design D7, docs/system-design.md):
-#   1. news_agent.py       ask Claude (Opus 5.5 with web search and web fetch) for the network indicators
-#                          the week's public security reporting names; our code keeps the home-relevant
-#                          ones (IPs, domains, URLs; no vendor domains, no shared-platform apexes, no
-#                          stale reports, nothing in the feed or looked up in the last three days), at
-#                          most 40, written to syslog/news-<today>.txt. Runs OUTSIDE the feed lock, so
+# The news check for the Spark IoC feed, run by launchd/com.spark-ioc-feed.news.plist every morning
+# at 06:30 (designs D7 and D17, docs/system-design.md):
+#   1. news_agent.py       once a week, from Sunday on until it is done, ask Claude (Opus 5.5 with web
+#                          search and web fetch) for the network indicators the week's public security
+#                          reporting names; our code keeps the home-relevant ones (IPs, domains, URLs; no
+#                          vendor domains, no shared-platform apexes, no stale reports, nothing in the
+#                          feed or looked up in the last three days) and puts them on the waiting list,
+#                          syslog/news-waiting.json. Every morning it writes what is due today, at most
+#                          40, to syslog/news-<today>.txt: new names, names left over from the days
+#                          before, second looks at names under the bar. Runs OUTSIDE the feed lock, so
 #                          the Telegram bot is not held up while the model reads.
 #   2. feed lock           take syslog/.feed-lock the way daily_check.sh does: wait up to twenty minutes
 #                          for the bot, take over a lock older than three hours, give it back right after
@@ -14,14 +17,16 @@
 #                          stops the run here, and the notice says what to fix
 #   4. news_agent.py --check  look the candidates up on VirusTotal (the same lookups as vt_check.py -f,
 #                          default thresholds: 5 engines for an IP, 3 otherwise), add the flagged ones,
-#                          record every verdict in syslog/news-checked.json so the next days skip them
+#                          record every verdict in syslog/news-checked.json and on the waiting list
 #   5. git commit + push   spark-ioc-feed.csv only, when the check added rows, after feed_lint.py
 #                          passed it again; a feed that fails stays uncommitted. A check that stopped
 #                          early (the quota, a refused key, lookups that failed) still gets its rows
 #                          committed and pushed, then the run fails and says why.
 # A run that fails sends one line to Telegram, "News check failed: <reason>" (spark_brief.py --send
-# --notice; printed here when there is no bot token). The job sends no brief: the 07:30 daily check's
-# brief counts the rows it added ("from news"). A quiet day (no candidates) takes no lock and ends.
+# --notice; printed here when there is no bot token). When the model could not be reached or opened no
+# report, the lookups that are due go on all the same and the run fails at its end; the week stays unread
+# and the next morning asks again. The job sends no brief. A morning with nothing due takes no lock, sends
+# nothing and ends.
 # The Anthropic key (ANTHROPIC_API_KEY) and the VirusTotal key (VT_API_KEY) come from the login
 # Keychain, service spark-ioc-feed (README, "News agent"). Everything is printed with a timestamp;
 # the LaunchAgent sends it to ~/Library/Logs/spark-ioc-feed/news-check.log, where the agent's one
@@ -31,7 +36,8 @@
 #
 #   bash news_check.sh                  # from anywhere: works on the repository it lives in
 #   DRY_RUN=1 bash news_check.sh        # look the candidates up; commit and push nothing (the first run to make)
-#   MAX_CANDIDATES=10 bash news_check.sh
+#   MAX_CANDIDATES=10 bash news_check.sh   # at most ten lookups today; the rest wait
+#   ASK=1 bash news_check.sh            # ask the model again in a week already read
 
 set -u
 cd "$(dirname "$0")" || exit 1
@@ -43,6 +49,8 @@ TODAY=$(date '+%Y-%m-%d')
 CANDIDATES=syslog/news-$TODAY.txt
 DRY_RUN=${DRY_RUN:-}
 case $DRY_RUN in 0) DRY_RUN= ;; esac   # DRY_RUN=0 means no dry run
+ASK=${ASK:-}
+case $ASK in 0) ASK= ;; esac
 MAX_CANDIDATES=${MAX_CANDIDATES:-}
 
 lock=syslog/.feed-lock
@@ -76,33 +84,41 @@ lint() {
     [ "$status" -eq 0 ] || [ -n "$lint_problem" ] || lint_problem="feed_lint.py itself failed (see $LOG_FILE)"
     return "$status"
 }
+# A run ends with one notice: a later failure is told together with the model's (model_problem).
+model_problem=
 fail() {
-    log "ERROR: $1"
-    notify "$1"
+    local reason="$1"
+    [ -z "$model_problem" ] || [ "$reason" = "$model_problem" ] || reason="$model_problem; and $reason"
+    log "ERROR: $reason"
+    notify "$reason"
     release_lock
-    notice "$1"
+    notice "$reason"
     exit 1
 }
 
-log "News check starting${DRY_RUN:+ (dry run)}${MAX_CANDIDATES:+, up to $MAX_CANDIDATES candidates}"
+log "News check starting${DRY_RUN:+ (dry run)}${ASK:+ (a new reading)}${MAX_CANDIDATES:+, up to $MAX_CANDIDATES lookups}"
 case $MAX_CANDIDATES in
     ''|*[!0-9]*) [ -z "$MAX_CANDIDATES" ] || fail "MAX_CANDIDATES must be a number, not '$MAX_CANDIDATES'" ;;
 esac
 mkdir -p syslog || fail "cannot create syslog/"
 
-# 1. The model call, outside the lock. The agent prints its usage line, what it kept and why it
-#    dropped the rest; a quiet day leaves a file with no candidates.
-python3 news_agent.py --out "$CANDIDATES" ${MAX_CANDIDATES:+--max-candidates "$MAX_CANDIDATES"} 2>&1
+# 1. The model call when the week is unread, and today's lookups from the waiting list, outside the lock.
+#    The agent prints its usage line, what it kept and why it dropped the rest. Its statuses 2, 3 and 5 say
+#    why the week stays unread, but the file is written all the same.
+python3 news_agent.py --out "$CANDIDATES" ${DRY_RUN:+--dry-run} ${ASK:+--ask} \
+    ${MAX_CANDIDATES:+--max-candidates "$MAX_CANDIDATES"} 2>&1
 agent_status=$?
 case $agent_status in
     0) ;;
-    3) fail "no ANTHROPIC_API_KEY in the Keychain, the news agent cannot run (README, \"News agent\")" ;;
-    2) fail "the model call failed, nothing was looked up (see $LOG_FILE)" ;;
+    2) model_problem="the model call failed; it asks again tomorrow (see $LOG_FILE)" ;;
+    3) model_problem="no ANTHROPIC_API_KEY in the Keychain, the week's reports cannot be read (README, \"News agent\")" ;;
+    5) model_problem="the model opened no report in two tries; it asks again tomorrow" ;;
     *) fail "news_agent.py exited $agent_status, nothing was looked up (see $LOG_FILE)" ;;
 esac
 count=$(grep -v '^#' "$CANDIDATES" | grep -c .)
 if [ "$count" -eq 0 ]; then
-    log "No candidates today; nothing to look up"
+    log "Nothing to look up today"
+    [ -z "$model_problem" ] || fail "$model_problem"
     log "News check done"
     exit 0
 fi
@@ -175,4 +191,5 @@ case $check_status in
     2) fail "news_agent.py --check exited 2: the reputation service refused the key, did not answer or lookups failed; $rows (see $LOG_FILE)" ;;
     *) fail "news_agent.py --check exited $check_status; $rows (see $LOG_FILE)" ;;
 esac
+[ -z "$model_problem" ] || fail "$model_problem"
 log "News check done"

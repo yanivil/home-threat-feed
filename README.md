@@ -295,7 +295,7 @@ time.
 - Two days of capture are read because at 07:30 today's file holds only a few hours;
   `syslog/checked.json` keeps yesterday's indicators from being looked up twice. The default
   400 lookups take under two hours, fine for a morning job, and leave 100 of the free key's
-  500 a day: 40 for the Sunday news check ("News agent" below) and 60 for the bot and runs by hand.
+  500 a day: 40 for the morning news check ("News agent" below) and 60 for the bot and runs by hand.
 - The pull first brings in rows committed elsewhere (the GitHub web editor, the monthly
   re-check on Actions). A pull or push that fails is logged as `ERROR` with a notification,
   the run exits non-zero, and a commit that could not be pushed stays local until the next run
@@ -660,7 +660,7 @@ the report cannot be built, one line says `Weekly report failed: <error>; see we
 ### Quotas
 
 The free key allows 500 lookups a day and 4 a minute. The daily check spends up to
-400 of the day's 500 (`MAX_LOOKUPS` lowers that) and the Sunday 06:30 news check up to 40
+400 of the day's 500 (`MAX_LOOKUPS` lowers that) and the 06:30 news check up to 40
 (`MAX_CANDIDATES`, "News agent" below); your checks through the bot (one lookup per
 indicator), each `/who` and each attacker note (one lookup each) share the remaining 60. While
 a check is writing the feed (`syslog/.feed-lock` exists: the daily check until its push, the news
@@ -710,11 +710,12 @@ for that reason.
 
 ## News agent: indicators from the week's public reporting
 
-`news_agent.py` asks Claude (Opus 5.5 with web search and web fetch, one call) which network
-indicators the last seven days of public security reporting name, keeps the home-relevant ones,
-and lets the reputation service decide; `news_check.sh` does that every Sunday at 06:30 through
-`launchd/com.spark-ioc-feed.news.plist` and commits what the service confirms. The design and the
-reasons are in `docs/system-design.md`, D7.
+`news_agent.py` asks Claude (Opus 5.5 with web search and web fetch) which network indicators the
+last seven days of public security reporting name, keeps the home-relevant ones, and lets the
+reputation service decide; `news_check.sh` does that through `launchd/com.spark-ioc-feed.news.plist`
+and commits what the service confirms. The job wakes every morning at 06:30. Claude is asked once a
+week, on Sunday, or on the next mornings while the week is still unread; the other mornings only look
+up what is waiting. The design and the reasons are in `docs/system-design.md`, D7, D15 and D17.
 
 Home-relevant, to the agent: consumer phishing (banks, parcel and tax portals, streaming
 services, marketplaces), the delivery and command-and-control of commodity malware that runs on
@@ -735,7 +736,9 @@ the service decides what reaches the feed:
   that are private (`router.lan`, `nas.local`, `http://192.168.1.1/…`), and anything
   `syslog/checked.json` (the daily check's cache) or
   `syslog/news-checked.json` (this job's) shows looked up within the last three days.
-- At most 40 are kept, newest report first, and written to `syslog/news-<date>.txt` as
+- What is left goes on a waiting list, `syslog/news-waiting.json`. Each morning takes at most 40
+  from it: the new reports' names first, newest report first, then names never looked up, then
+  second looks, nearest the bar first. They are written to `syslog/news-<date>.txt` as
   `indicator<TAB>label`, the `vt_check.py -f` format, so you can run them by hand. The label is
   `News <report date> <theme>`: the theme is a few words from the model reduced to plain words
   (letters, digits, hyphens, apostrophes) and cut at 60 characters; a host, URL, date or the
@@ -748,6 +751,10 @@ the service decides what reaches the feed:
   `syslog/checked.json`: a clean verdict there would keep the daily check from looking that
   destination up for thirty days, and a reported indicator is often clean in the lookup the first
   day and flagged a week later. With `--dry-run` nothing is recorded or written.
+- An indicator under the bar, or unknown to the service, is looked up again 1, 3 and 6 days after its
+  first lookup, and is added the first time it passes. The bar stays the same. After the third look it
+  leaves the list. A name over the day's 40, or one whose lookup got no answer, waits for the next
+  mornings, for up to seven days.
 
 Setting it up, once:
 
@@ -773,25 +780,33 @@ What a run does:
   reads. Then the lock is taken under the daily check's rules (wait up to twenty minutes, take
   over a lock older than three hours), `git pull`, `feed_lint.py`, the lookups, `feed_lint.py`
   again, a commit of `spark-ioc-feed.csv` only, `Add N indicators from news <date>`, a push, and
-  the lock is given back. A day with no candidates takes no lock and ends.
+  the lock is given back. A morning with nothing to look up takes no lock, sends nothing and ends.
+- A reply that opened no page and named nothing is an unread week, not a quiet one. Claude is asked
+  once more after 30 seconds, and if that reply is the same the run fails with `the model opened no
+  report in two tries; it asks again tomorrow`. The lookups that are due go on all the same, here and
+  after any other failed model call.
 - It sends no brief; the weekly report counts the feed's rows added that week, news rows among them.
 - Everything is logged to `~/Library/Logs/spark-ioc-feed/news-check.log`: the agent's one
-  `news usage: input=N output=N searches=N fetches=N seconds=N` line (what the call cost; the
-  design budgets about $0.80 a run, $25 a month), `N candidates for lookup from M named
+  `news usage: input=N output=N searches=N fetches=N seconds=N` line for each call (what it cost:
+  $1.24 on average over the first 33), `N candidates for lookup from M named
   (dropped: 2 vendor domain, 1 older than 7 days, …)` with one line per candidate and its
-  source, then the lookups as `vt_check.py` prints them, `News check: 2 added, 3 clean`,
-  `Committed: …`, `Pushed to origin/main`, `News check done`.
+  source, or `The week's reports were read on <date>; the model is not asked`; then
+  `40 to look up today (40 new); 22 more on the waiting list`, the lookups as `vt_check.py` prints
+  them, `News check: 2 added, 3 clean`, `<indicator> passed the bar 3 days after its first lookup
+  (…)` for one a later look added, `Committed: …`, `Pushed to origin/main`, `News check done`.
 - A run that fails sends one Telegram line, `News check failed: <reason>` (printed in the log
   without a bot token), raises a macOS notification and exits 1. The reasons: no
   `ANTHROPIC_API_KEY` in the Keychain; the model call failed (an error after one retry, a
-  refusal, a reply cut short or without the candidates list; the log has the detail); the feed on
+  refusal, a reply cut short or without the candidates list; the log has the detail); the model
+  opened no report in two tries; the feed on
   main fails its lint (fix `spark-ioc-feed.csv`, nothing was looked up); no `VT_API_KEY`; the
   lookup quota reached, or the service refused the key, did not answer (three lookups in a row
   unanswered end the check) or some lookups failed (in each case
-  the rows done so far are committed and pushed first; the rest are candidates again the next
-  morning while a report still names them); the feed locked for over twenty minutes; a pull or
+  the rows done so far are committed and pushed first; the rest stay on the waiting list for the
+  next morning); the feed locked for over twenty minutes; a pull or
   push that failed (the commit stays local and the next run pushes it).
-- By hand: `MAX_CANDIDATES=10 bash news_check.sh` lowers the cap for the day;
+- By hand: `MAX_CANDIDATES=10 bash news_check.sh` lowers the day's 40, and the rest wait;
+  `ASK=1 bash news_check.sh` asks Claude for a new reading in a week already read;
   `python3 news_agent.py` alone writes today's candidates file and prints them, their labels and
   sources, without a lookup; `python3 news_agent.py --check syslog/news-<date>.txt --dry-run`
   previews the lookups.

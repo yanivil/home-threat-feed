@@ -52,6 +52,13 @@ All notable changes to this feed are recorded here.
   reply names the line to fix. See the README, "Format", and `docs/system-design.md`, D8.
 
 ### Changed
+- The news check wakes every morning at 06:30 again, but still asks Claude once a week. A reply that
+  opened no report and named nothing is asked again after 30 seconds, then every morning until the
+  week is read, with one Telegram line when both tries fail. A reported indicator that too few
+  engines flag is looked up again 1, 3 and 6 days after its first lookup, at the same bar. Names over
+  the 40 lookups a day, or whose lookup got no answer, wait for the next mornings, for up to seven
+  days. The list is `syslog/news-waiting.json`; `ASK=1` asks for a new reading by hand. See the
+  README, "News agent", and `docs/system-design.md`, D17.
 - Live alerts cover only what got through the gateway: a LAN device reaching a feed member, or a
   Threat Prevention detection the gateway let pass (`Got through:`), plus a LAN device's call to a
   known-bad host that an Anti-Bot, Anti-Virus, Anti-Malware or Threat Emulation block stopped

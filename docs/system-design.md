@@ -32,8 +32,9 @@ iMac "home-server" (on the LAN), user home-server     |            v  spark-ioc-
    |      an outbound hit at 5+ engines is added to the feed; each hit is appended to syslog/alerts.jsonl
    |      macOS notification on outbound hits and on errors; a Telegram notice when a run fails
    |
-   +-- news_check.sh       (LaunchAgent com.spark-ioc-feed.news, Sundays 06:30)
-   |      news_agent.py (Claude: web search + web fetch, filtered by our code) -> syslog/news-<date>.txt
+   +-- news_check.sh       (LaunchAgent com.spark-ioc-feed.news, 06:30 daily)
+   |      news_agent.py (once a week, Claude: web search + web fetch, filtered by our code)
+   |      -> syslog/news-waiting.json -> what is due today, at most 40 -> syslog/news-<date>.txt (D17)
    |      -> feed lock -> git pull -> news_agent.py --check -> CSV -> feed_lint.py -> commit, push
    |      a Telegram notice when a run fails; no brief of its own
    |
@@ -59,8 +60,8 @@ GitHub Actions, after every push that changes the CSV: .github/workflows/unifi-l
 |---|---|---|---|
 | `syslog_receiver.py` | always, restarted by launchd if it dies | UDP 5514, the gateway's datagrams only (`--source`, by default the default route's gateway) | `syslog/spark-<day>.log`, one line per entry; its log names the source it receives from and the ones it drops |
 | `daily_check.sh` | 07:30 daily (a run missed while asleep happens on wake) | capture of the last 2 days, `syslog/checked.json`, `syslog/allow.txt`, the lookup key from the Keychain | the feed, `syslog/checked.json`, `syslog/.feed-lock` (taken after the retention step, given back right after the push), `~/Library/Logs/spark-ioc-feed/daily-check.log`, a notification, and as its last step the morning brief |
-| `news_check.sh` | Sundays 06:30 (daily until 2026-11-30, D15) | the Anthropic key from the Keychain (through `news_agent.py`), then the feed and the lookup key | `syslog/news-<day>.txt`, the feed, `syslog/news-checked.json`, `syslog/.feed-lock` (taken after the model call, given back right after the push), `~/Library/Logs/spark-ioc-feed/news-check.log`, a Telegram notice on failure |
-| `news_agent.py` | from the news job or by hand | the Anthropic API (Opus 5.5 with web search and web fetch), the feed, `syslog/checked.json` and `syslog/news-checked.json` (read), `syslog/allow.txt`; with `--check`, the reputation service | the candidates file (the `vt_check.py -f` format), one `news usage:` line; with `--check`, the rows the service confirms and every verdict in `syslog/news-checked.json` (never the daily check's cache) |
+| `news_check.sh` | 06:30 daily; the model is asked once a week (D15, D17) | the Anthropic key from the Keychain (through `news_agent.py`), then the feed and the lookup key | `syslog/news-<day>.txt`, `syslog/news-waiting.json`, the feed, `syslog/news-checked.json`, `syslog/.feed-lock` (taken after the model call, given back right after the push), `~/Library/Logs/spark-ioc-feed/news-check.log`, a Telegram notice on failure |
+| `news_agent.py` | from the news job or by hand | the Anthropic API (Opus 5.5 with web search and web fetch), the feed, `syslog/checked.json` and `syslog/news-checked.json` (read), `syslog/allow.txt`, `syslog/news-waiting.json`; with `--check`, the reputation service | the waiting list and the day's candidates file (the `vt_check.py -f` format), one `news usage:` line a call; with `--check`, the rows the service confirms and every verdict on the waiting list and in `syslog/news-checked.json` (never the daily check's cache) |
 | `syslog_retention.py` | first step of the daily job | capture file names (the date in them) | `.log` → `.log.gz` after 7 days; removes both after 180 |
 | `spark_logs.py` | from the daily job or by hand | capture files, plain or `.gz` | feed rows (through `vt_check.run`) |
 | `vt_check.py` | by hand, from the daily job, from Actions | the reputation service's API | feed rows; with `--recheck`, rewrites rows in place |
@@ -77,7 +78,7 @@ GitHub Actions, after every push that changes the CSV: .github/workflows/unifi-l
 | `capture_watcher.py` | a thread of the bot | today's capture, the feed | alerts (handed to the bot), `syslog/alerts.jsonl` (one JSON line per alert sent), `syslog/watcher-offset.json` (its place in the capture) |
 | `weekly_report.py` | Sundays 09:30 from its LaunchAgent, or by hand (a run missed while asleep happens on wake) | the seven capture days ending the Saturday before, `syslog/alerts.jsonl`, the daily check's log, the feed's git history, Team Cymru's whois (TCP 43), the bot token and chat id from the Keychain | one Telegram message (HTML), `~/Library/Logs/spark-ioc-feed/weekly-report.log`; it takes no lock and writes nothing else |
 | `launchd/com.spark-ioc-feed.telegram.plist` | installed in `~/Library/LaunchAgents/`; `RunAtLoad` and `KeepAlive` | nothing | the bot's log |
-| `launchd/com.spark-ioc-feed.news.plist` | installed in `~/Library/LaunchAgents/`; Sundays 06:30 | nothing | the news job's log |
+| `launchd/com.spark-ioc-feed.news.plist` | installed in `~/Library/LaunchAgents/`; 06:30 daily | nothing | the news job's log |
 | `launchd/com.spark-ioc-feed.weekly.plist` | installed in `~/Library/LaunchAgents/`; Sundays 09:30 | nothing | the weekly report's log |
 
 All five LaunchAgents run the Command Line Tools `Python.app` binary as their program (see
@@ -1425,6 +1426,18 @@ exit statuses. `launchd/com.spark-ioc-feed.news.plist` loses its `Weekday`; the 
 LaunchAgent is replaced after the merge, on the owner's word. The README, the CHANGELOG, section 2
 and the wiki in the same build.
 
+**Outcome.** Approved and built 2026-12-27, tests first, in the worktree `d17-news-retry`. The build
+plan with the builder's choices is `docs/superpowers/plans/2026-12-27-d17-news-retry.md`. The ones that
+show:
+- The model is asked when the last reading is older than the week's Sunday. `ASK=1` asks again by hand.
+- When the model cannot be reached or opens nothing, the lookups that are due go on, and the run fails
+  at its end with one notice.
+- A page counts as opened when it came back in the reply, or when the API's own count exceeds the
+  failures, because its documentation does not say whether that count includes failed pages.
+- A name that a new week's report repeats starts over: a lookup that day, then 1, 3 and 6 days later.
+- A name whose lookup keeps failing stays due for seven days, and each of those mornings sends the
+  failure notice. No news lookup had failed by 2026-12-24.
+
 ## 5. Operating it
 
 - Is the system up? Send `/status` to the bot first: five lines, the receiver, the last daily
@@ -1442,10 +1455,12 @@ and the wiki in the same build.
 - Run the daily job now: `launchctl start com.spark-ioc-feed.daily`. Until its push it holds
   the feed lock, and the bot answers an addition by saying so. A lock left by a killed bot is
   taken over after three hours; `rmdir syslog/.feed-lock` clears it at once.
-- Did the news job run? `~/Library/Logs/spark-ioc-feed/news-check.log`: its `news usage:` line
-  says what the model call cost, the `Checking N indicators` line how many reached the lookup,
-  and `syslog/news-<day>.txt` holds them with their labels. Run it now:
-  `launchctl start com.spark-ioc-feed.news`; a dry run by hand that looks up but commits
+- Did the news job run? `~/Library/Logs/spark-ioc-feed/news-check.log`: on Sundays its `news usage:`
+  line says what the model call cost; every morning the `N to look up today` line says how many
+  lookups were due and how many names wait, and `syslog/news-<day>.txt` holds the day's with their
+  labels. `syslog/news-waiting.json` holds the rest and the day the week was read (`read`). Run it
+  now: `launchctl start com.spark-ioc-feed.news`; ask the model again in a week already read:
+  `ASK=1 bash news_check.sh`; a dry run by hand that looks up but commits
   nothing: `DRY_RUN=1 bash news_check.sh`.
 - The bot's log is `~/Library/Logs/spark-ioc-feed/telegram-bot.log`: a timestamped line for
   its start, for a message ignored from another chat, and for each error. Restart the bot: `launchctl kickstart -k gui/$(id -u)/com.spark-ioc-feed.telegram`.
@@ -1498,6 +1513,8 @@ and the wiki in the same build.
     morning brief only when needed, and a weekly report of every inbound attempt on Sundays (D16).
     The build plan is `docs/superpowers/plans/2026-12-08-d16-alerts-weekly.md`; merging, installing
     the weekly LaunchAgent and the wiki change follow the owner's word.
-12. Designed 2026-12-24, waiting for the owner's approval: the news job wakes every morning, asks
-    the model again when it opened no report, looks up again after 1, 3 and 6 days what too few
-    engines flagged, and catches up on what the lookup limit left out (D17).
+12. Designed 2026-12-24, approved by the owner and built 2026-12-27 in the worktree
+    `d17-news-retry`: the news job wakes every morning, asks the model again when it opened no
+    report, looks up again after 1, 3 and 6 days what too few engines flagged, and catches up on what
+    the lookup limit left out (D17). Merging, reloading the news LaunchAgent and the wiki change
+    follow the owner's word.

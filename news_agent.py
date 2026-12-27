@@ -1,40 +1,50 @@
 #!/usr/bin/env python3
-"""Find home-relevant indicators in the week's public security reporting (design D7).
+"""Find home-relevant indicators in the week's public security reporting (designs D7 and D17).
 
-    python3 news_agent.py                        # ask Claude, filter, write syslog/news-<today>.txt
+    python3 news_agent.py [--ask] [--dry-run]    # what to look up today -> syslog/news-<today>.txt
     python3 news_agent.py --check syslog/news-<today>.txt [--dry-run]
                                                  # look the file up on VirusTotal, add the flagged ones
 
-One Opus 5.5 call with web search (at most MAX_SEARCHES) and web fetch (at most MAX_FETCHES pages)
-reads the reporting of the last REPORT_DAYS days and ends its reply with one JSON object of
-candidates: {"candidates": [{"indicator", "report_date", "theme", "source"}, ...]}. The model's
-output decides nothing by itself: select() keeps IPs, domains and URLs only (URLs on a public host),
-drops vendor domains, shared-platform apexes, hosts this system needs, stale or undated reports,
-duplicates, feed members and anything looked up in the last RECENT_DAYS days, caps the rest at
-MAX_CANDIDATES (newest report first) and labels each `News <report date> <theme>`, the theme reduced
-to plain words (no host, URL, date or outlet name, none of the feed's own notes). The candidates file
-is `indicator<TAB>label`, the format `vt_check.py -f` reads. --check runs the same lookups as
-`vt_check.py -f` (vt_check.run, default thresholds) and records every verdict in
-syslog/news-checked.json, the news job's own cache: it reads the daily check's checked.json too but
-never writes it, since a clean verdict there keeps the daily check from looking a destination up for
-thirty days, and a report's indicator found clean today may well be flagged next week. news_check.sh
-runs both steps, the model call outside the feed lock and the lookups inside it.
+The first form runs every morning and asks Claude only while the week (Sunday to Saturday) is unread, or
+with --ask. One Opus 5.5 call with web search (at most MAX_SEARCHES) and web fetch (at most MAX_FETCHES
+pages) reads the reporting of the last REPORT_DAYS days and ends its reply with one JSON object of
+candidates: {"candidates": [{"indicator", "report_date", "theme", "source"}, ...]}. A reply that opened no
+page and named nothing is an unread week, not a quiet one: it is asked once more after RETRY_WAIT seconds,
+and again the next morning. The model's output decides nothing by itself: select() keeps IPs, domains and
+URLs only (URLs on a public host), drops vendor domains, shared-platform apexes, hosts this system needs,
+stale or undated reports, duplicates, feed members and anything looked up in the last RECENT_DAYS days, and
+labels each `News <report date> <theme>`, the theme reduced to plain words (no host, URL, date or outlet
+name, none of the feed's own notes).
+
+What is left goes on the waiting list, syslog/news-waiting.json, and each morning takes at most
+MAX_CANDIDATES from it: the new reports' names (newest report first), then what was never looked up, then
+second looks, nearest the bar first. An indicator under the bar is looked up again SECOND_LOOKS days after
+its first lookup and then leaves the list; one without a verdict (over the limit, a quota stop, no answer)
+stays due for WAIT_DAYS days. The candidates file is `indicator<TAB>label`, the format `vt_check.py -f`
+reads. --check runs the same lookups as `vt_check.py -f` (vt_check.run, default thresholds), records every
+verdict on the waiting list and in syslog/news-checked.json, the news job's own cache: it reads the daily
+check's checked.json too but never writes it, since a clean verdict there keeps the daily check from looking
+a destination up for thirty days, and a report's indicator found clean today may well be flagged next week.
+news_check.sh runs both steps, the model call outside the feed lock and the lookups inside it.
 
 Standard library only (Python 3.9). The Anthropic key comes from the Keychain (ANTHROPIC_API_KEY,
 service spark-ioc-feed), the VirusTotal key as vt_check reads it. Exit codes: 0 done, 2 the model
 gave no usable answer (an error status, a refusal, a reply cut short or without the JSON object) or,
 with --check, VirusTotal refused the key, did not answer or lookups failed (the rows done so far are
-in the feed), 3 a key is missing, 4 the VirusTotal quota stopped the check.
+in the feed), 3 a key is missing, 4 the VirusTotal quota stopped the check, 5 the model opened no report
+in two tries. After 2, 3 and 5 of the first form the week stays unread, and the candidates file still
+holds what the waiting list has due.
 """
 
 import argparse
 import ipaddress
 import json
+import os
 import re
 import sys
 import time
 import unicodedata
-from collections import Counter
+from collections import Counter, namedtuple
 from datetime import date, timedelta
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -55,14 +65,18 @@ MAX_FETCHES = 4
 FETCH_TOKENS = 20000  # per fetched page
 ASK_TIMEOUT = 600  # eight searches and four pages, then the answer
 RETRY_STATUSES = (429, 500, 502, 503, 529)  # a passing trouble: tried once more
-RETRY_WAIT = 30  # seconds before that one more try
+RETRY_WAIT = 30  # seconds before that one more try, and before an unread week is asked again
 REPORT_DAYS = 7  # a report older than this is not current
 RECENT_DAYS = 3  # an indicator looked up this recently is not looked up again
-MAX_CANDIDATES = 40  # the news job's share of the free key's 500 lookups a day
+MAX_CANDIDATES = 40  # lookups a morning: the news job's share of the free key's 500 a day
+SECOND_LOOKS = (1, 3, 6)  # days after its first lookup that an indicator under the bar is looked up again
+WAIT_DAYS = 7  # an indicator not looked up this long after it was due leaves the waiting list
 THEME_LIMIT = 60
 URL_LIMIT = 2048  # a longer URL is not something the gateway matches
 DEFAULT_DIR = Path(__file__).resolve().parent / "syslog"
 NEWS_CACHE_NAME = "news-checked.json"  # the news job's verdicts; the daily check's CACHE_NAME is read only
+WAITING_NAME = "news-waiting.json"  # the day the week was read, and what is still to be looked up
+CANDIDATES_RE = re.compile(r"news-(\d{4}-\d{2}-\d{2})\.txt")
 # A URL on one of these is a device on somebody's LAN (router exploit paths in botnet reports), not an indicator.
 PRIVATE_SUFFIXES = ("localhost", "local", "lan", "internal", "home.arpa", "localdomain")
 # The feed's own notes, which expiry (vt_check.row_due) and the brief (spark_brief.origin) read from COMMENT:
@@ -96,8 +110,16 @@ End your reply with one JSON object and nothing after it:
 "theme": "<three to six words on the campaign; no source names, no URLs>", "source": "<the report's url>"}]}
 An empty list is a fine answer on a quiet day."""
 
+# The model's reply: its text, how many pages it opened, and the error codes of the pages that failed to load.
+Answer = namedtuple("Answer", "text opened failures")
+
+
 class NewsUnavailable(Exception):
     """The model gave no usable answer: an error status, a refusal, a reply cut short or unreadable."""
+
+
+class WeekUnread(NewsUnavailable):
+    """The model opened no page and named nothing, twice: the week's reports are still unread."""
 
 
 def _count_of(usage, *keys):
@@ -106,20 +128,34 @@ def _count_of(usage, *keys):
     return usage if isinstance(usage, int) and not isinstance(usage, bool) else 0
 
 
+def _fetches(node):
+    """The content of every fetched page's block in a reply, also of one inside another block (a page the
+    model's own code asked for)."""
+    if isinstance(node, list):
+        for item in node:
+            yield from _fetches(item)
+    elif isinstance(node, dict):
+        if node.get("type") == "web_fetch_tool_result":
+            yield node.get("content")
+        else:
+            yield from _fetches(list(node.values()))
+
+
 def ask_claude(today, api_key, http, max_continuations=3, report=None, clock=time.monotonic, sleep=None):
-    """The model's reply (its text blocks joined) to the day's request. `http(url, data, headers, timeout)`
+    """The model's Answer to the day's request, its text blocks joined. `http(url, data, headers, timeout)`
     returns (status, body_dict). A reply that paused its turn is sent back with the model's own content so it
     carries on, at most `max_continuations` times. `report(line)` gets one "news usage: ..." line once a reply
     came back. Raises NewsUnavailable for an error status (one of RETRY_STATUSES is tried once more after
     RETRY_WAIT seconds of `sleep`), a refusal, a reply cut at MAX_TOKENS or an unreadable body; network errors
-    propagate."""
+    propagate. The API does not say whether its count of fetches includes the pages that failed, nor whether every
+    page is in the reply, so the pages opened are the larger of what came back and that count less the failures."""
     sleep = sleep or time.sleep
     since = (date.fromisoformat(today) - timedelta(days=REPORT_DAYS)).isoformat()
     headers = {"x-api-key": api_key, "anthropic-version": ANTHROPIC_VERSION, "anthropic-beta": ANTHROPIC_BETA}
     messages = [{"role": "user", "content":
                  f"Today is {today}. Search for security reports published on or after {since} that list network "
                  "indicators of the kinds in scope, read the most useful ones, and end with the JSON object."}]
-    text = ""
+    text, came_back, failures = "", 0, []
     used = {"input": 0, "output": 0, "searches": 0, "fetches": 0}
     started, replies, retried = clock(), 0, False
     try:
@@ -153,6 +189,11 @@ def ask_claude(today, api_key, http, max_continuations=3, report=None, clock=tim
             used["output"] += _count_of(usage, "output_tokens")
             used["searches"] += _count_of(usage, "server_tool_use", "web_search_requests")
             used["fetches"] += _count_of(usage, "server_tool_use", "web_fetch_requests")
+            for page in _fetches(reply.get("content")):
+                if isinstance(page, dict) and page.get("type") == "web_fetch_tool_result_error":
+                    failures.append(str(page.get("error_code")))
+                else:
+                    came_back += 1
             stop = reply.get("stop_reason")
             if stop == "refusal":
                 raise NewsUnavailable("the model refused the request")
@@ -166,7 +207,29 @@ def ask_claude(today, api_key, http, max_continuations=3, report=None, clock=tim
         if replies and report:
             report(f"news usage: input={used['input']} output={used['output']} searches={used['searches']} "
                    f"fetches={used['fetches']} seconds={round(clock() - started)}")
-    return text
+    return Answer(text, max(came_back, used["fetches"] - len(failures)), failures)
+
+
+def read_week(today, api_key, http, say, sleep=None):
+    """The candidates the model names from the week's reports. An answer that opened no page and named nothing
+    is asked for once more after RETRY_WAIT seconds; a second one raises WeekUnread. An answer that read pages
+    but ends without the list raises NewsUnavailable, as ask_claude does."""
+    sleep = sleep or time.sleep
+    for attempt in range(2):
+        if attempt:
+            sleep(RETRY_WAIT)
+        answer = ask_claude(today, api_key, http, report=say, sleep=sleep)
+        if answer.failures:
+            pages = "1 page" if len(answer.failures) == 1 else f"{len(answer.failures)} pages"
+            say(f"news agent: {pages} failed to load: {', '.join(map(_visible, answer.failures))}")
+        candidates = parse_candidates(answer.text)
+        if candidates or (answer.opened and candidates is not None):
+            return candidates
+        ending = _visible(answer.text[-300:], 300)
+        if answer.opened:
+            raise NewsUnavailable("the reply holds no candidates list" + (f"; it ends: {ending}" if ending else ""))
+        say(f"news agent: the model opened no report and named nothing; its answer ends: {ending}")
+    raise WeekUnread("the model opened no report in two tries")
 
 
 def parse_candidates(text):
@@ -287,10 +350,9 @@ def _reason_to_drop(ioc_type, value, allow):
     return None
 
 
-def select(candidates, *, today, feed_text, cache, allow=spark_logs.ALLOWED_SUFFIXES,
-           max_candidates=MAX_CANDIDATES, recent_days=RECENT_DAYS):
-    """The (indicator, label) pairs worth a lookup from the model's `candidates`, newest report first, at most
-    `max_candidates`, and a Counter of the reasons the rest were dropped. Only our rules decide: IPs, domains
+def select(candidates, *, today, feed_text, cache, allow=spark_logs.ALLOWED_SUFFIXES, recent_days=RECENT_DAYS):
+    """The (indicator, label) pairs worth a lookup from the model's `candidates`, newest report first, and a
+    Counter of the reasons the rest were dropped. Only our rules decide: IPs, domains
     and URLs that are public, not a vendor's, not a shared platform's apex, not a host this system needs,
     from a dated report of the last REPORT_DAYS days, not duplicated, not in the feed (`feed_text`) and not
     looked up within `recent_days` (`cache`, the daily check's checked.json)."""
@@ -340,9 +402,6 @@ def select(candidates, *, today, feed_text, cache, allow=spark_logs.ALLOWED_SUFF
         label = f"News {day.isoformat()} {clean_theme(candidate.get('theme'), candidate.get('source'))}".rstrip()
         kept.append((day, value, label))
     kept.sort(key=lambda item: item[0], reverse=True)
-    if len(kept) > max_candidates:
-        dropped["over the cap"] += len(kept) - max_candidates
-        kept = kept[:max_candidates]
     return [(value, label) for _, value, label in kept], dropped
 
 
@@ -350,7 +409,7 @@ def sources(candidates):
     """{normalised indicator: the source the model gave}, for the run log (sources never reach a row)."""
     found = {}
     for candidate in candidates:
-        raw = candidate.get("indicator")
+        raw = candidate.get("indicator") if isinstance(candidate, dict) else None
         try:
             _, value = vt_check.classify(raw) if isinstance(raw, str) and not any(map(_hidden, raw)) else (None, None)
         except ValueError:
@@ -379,18 +438,138 @@ def recent_lookups(directory):
     return merged
 
 
-def check(candidates_path, feed_path, cache_path, fetch, *, today=None, dry_run=False,
+def _days(day, n):
+    return (date.fromisoformat(day) + timedelta(days=n)).isoformat()
+
+
+def week_unread(read, today):
+    """Whether the reports were last read (`read`, a date or None) before the week's Sunday."""
+    sunday = _days(today, -((date.fromisoformat(today).weekday() + 1) % 7))
+    return read is None or read < sunday
+
+
+def next_look(first, today):
+    """The day of the next look at an indicator first looked up on `first`: the first of SECOND_LOOKS after
+    `today`, so one that came late takes the place of those it passed. None when there is none left."""
+    return next((day for day in (_days(first, n) for n in SECOND_LOOKS) if day > today), None)
+
+
+def _waiting_entry(label, due):
+    """One indicator of the waiting list: `first` is the day of its first verdict and `engines` the last count
+    (None before a verdict), `due` the day of its next lookup."""
+    return {"label": label, "first": None, "due": due, "engines": None}
+
+
+def load_waiting(directory, today):
+    """{"read": the day the week's reports were last read, or None, "waiting": {indicator: its entry}} from
+    WAITING_NAME. Without the file, before the first run, it is built from the candidates files: the last one
+    that names anything is the last reading, and what the last REPORT_DAYS days' files name is put on the list
+    unless its verdict (news-checked.json) reached the bar."""
+    path = directory / WAITING_NAME
+    if path.exists():
+        return json.loads(path.read_text(encoding="utf-8"))
+    state = {"read": None, "waiting": {}}
+    verdicts = spark_logs.load_cache(directory / NEWS_CACHE_NAME)
+    for file in sorted(directory.glob("news-*.txt")):
+        match = CANDIDATES_RE.fullmatch(file.name)
+        named = vt_check.read_indicators([str(file)], []) if match else []
+        if not named:
+            continue
+        day = state["read"] = match.group(1)
+        if day < _days(today, -REPORT_DAYS):
+            continue
+        for value, label in named:
+            entry = _waiting_entry(label, day)
+            verdict = verdicts.get(value)
+            if isinstance(verdict, dict) and verdict["checked"] >= day:
+                if verdict["malicious"] >= vt_check.min_for(vt_check.classify(value)[0]):
+                    continue
+                entry.update(first=verdict["checked"], due=_days(verdict["checked"], SECOND_LOOKS[0]),
+                             engines=verdict["malicious"])
+            state["waiting"][value] = entry
+    return state
+
+
+def save_waiting(directory, state):
+    """Write the waiting list whole or not at all: a run cut short leaves the old one."""
+    path = directory / WAITING_NAME
+    fresh = path.with_suffix(".tmp")
+    fresh.write_text(json.dumps(state, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+    os.replace(fresh, path)
+
+
+def prune(waiting, feed_text, allow, today):
+    """Take off the list what the feed has since, what our own rules refuse (allow.txt may have grown) and what
+    waited over WAIT_DAYS days past its due day; a Counter of the reasons."""
+    in_feed = spark_logs.feed_members(feed_text)
+    gone = Counter()
+    for value, entry in list(waiting.items()):
+        try:
+            reason = _reason_to_drop(*vt_check.classify(value), allow)
+        except ValueError:
+            reason = "not an IP, domain or URL"
+        if value in in_feed:
+            reason = "in the feed"
+        elif entry["due"] < _days(today, -WAIT_DAYS):
+            reason = reason or f"waited over {WAIT_DAYS} days"
+        if reason:
+            gone[reason] += 1
+            del waiting[value]
+    return gone
+
+
+def pick(waiting, new, today, limit):
+    """The indicators to look up today, at most `limit`: `new` (this morning's names, in their order), then what
+    was never looked up, the longest waiting first, then second looks, nearest the bar first."""
+    def turn(value):
+        entry = waiting[value]
+        if entry["first"] is None:
+            return 1, entry["due"]
+        return 2, vt_check.min_for(vt_check.classify(value)[0]) - entry["engines"]
+    due = [value for value, entry in waiting.items() if entry["due"] <= today and value not in new]
+    return (list(new) + sorted(due, key=turn))[:limit]
+
+
+def settle(waiting, results, labels, today, out=print):
+    """Bring the list in step with today's lookups (`results`, vt_check.run's): what was added or is in the
+    feed leaves it, a verdict under the bar sets the next look or, after the last one, takes it off, and a
+    lookup without a verdict stays due. Says which indicators a later look added: a look that never adds
+    anything can go."""
+    for r in results:
+        entry = waiting.get(r.indicator) or _waiting_entry(labels.get(r.indicator, ""), today)
+        ratio = spark_logs.RATIO_RE.search(r.detail)
+        engines = int(ratio.group(1)) if ratio else 0
+        if r.status in ("added", "in-feed", "invalid"):
+            waiting.pop(r.indicator, None)
+            if r.status == "added" and entry["first"]:
+                days = (date.fromisoformat(today) - date.fromisoformat(entry["first"])).days
+                out(f"{r.indicator} passed the bar {days} {'day' if days == 1 else 'days'} after its first lookup "
+                    f"({engines} engines, {entry['engines']} at the look before)")
+        elif r.status in ("clean", "not-found"):
+            first = entry["first"] or today
+            due = next_look(first, today)
+            if due:
+                waiting[r.indicator] = dict(entry, first=first, due=due, engines=engines)
+            else:
+                waiting.pop(r.indicator, None)
+        elif r.status != "duplicate":
+            waiting[r.indicator] = entry
+
+
+def check(candidates_path, feed_path, directory, fetch, *, today=None, dry_run=False,
           delay=vt_check.FREE_API_DELAY, sleep=None, out=print):
     """Look the candidates file up as `vt_check.py -f` would (vt_check.run, default thresholds), adding the
-    flagged ones to the feed, and record every verdict (added, clean, not found; never an error) in
-    `cache_path`, the news job's cache, so the next days skip them. A dry run looks up and changes nothing on
-    disk. A refused key (vt_check.VTError) ends the run; a lookup the service did not answer ("unreachable",
-    tried once more by vt_check) costs that candidate, and three in a row end the run (vt_check.UNREACHABLE_STOP)."""
+    flagged ones to the feed, and record every verdict (added, clean, not found; never an error) in the news
+    job's cache in `directory`, so the next days' reports do not bring them back, and on the waiting list
+    (settle). A dry run looks up and changes nothing on disk. A refused key (vt_check.VTError) ends the run; a
+    lookup the service did not answer ("unreachable", tried once more by vt_check) waits for the next morning,
+    and three in a row end the run (vt_check.UNREACHABLE_STOP)."""
     today = today or date.today().isoformat()
     entries = vt_check.read_indicators([str(candidates_path)], [])
     results = vt_check.run(entries, feed_path, fetch, dry_run=dry_run, delay=delay,
                            sleep=sleep or time.sleep, today=today, out=out)
     if not dry_run:
+        cache_path = directory / NEWS_CACHE_NAME
         cache = spark_logs.load_cache(cache_path)
         for r in results:
             ratio = spark_logs.RATIO_RE.search(r.detail)
@@ -398,7 +577,13 @@ def check(candidates_path, feed_path, cache_path, fetch, *, today=None, dry_run=
                 cache[r.indicator] = {"checked": today, "malicious": int(ratio.group(1)), "total": int(ratio.group(2))}
             elif r.status == "not-found":
                 cache[r.indicator] = {"checked": today, "malicious": 0, "total": 0}
-        Path(cache_path).write_text(json.dumps(cache, indent=1, sort_keys=True))
+        cache_path.write_text(json.dumps(cache, indent=1, sort_keys=True))
+        state = load_waiting(directory, today)
+        settle(state["waiting"], results, dict(entries), today, out)
+        save_waiting(directory, state)
+        if state["waiting"]:
+            out(f"{len(state['waiting'])} on the waiting list, the next due on "
+                + min(entry["due"] for entry in state["waiting"].values()))
     return results
 
 
@@ -407,36 +592,60 @@ def _visible(text, limit=200):
     return "".join(c for c in text if not _hidden(c))[:limit]
 
 
-def _find(args, http, say):
+def _read(args, http, say, feed_text, allow):
+    """(exit code, the (indicator, label) pairs worth a lookup) from this morning's reading of the week."""
     api_key = keychain.item("ANTHROPIC_API_KEY")
     if not api_key:
         say("news agent: no ANTHROPIC_API_KEY in the Keychain (service spark-ioc-feed)")
-        return 3
+        return 3, []
     try:
-        text = ask_claude(args.today, api_key, http, report=say)
+        candidates = read_week(args.today, api_key, http, say)
     except NewsUnavailable as e:
         say(f"news agent: {e}")
-        return 2
+        return (5 if isinstance(e, WeekUnread) else 2), []
     except OSError as e:  # URLError, timeouts
         say(f"news agent: {getattr(e, 'reason', None) or e}")
-        return 2
-    candidates = parse_candidates(text)
-    if candidates is None:
-        say("news agent: the reply holds no candidates list" + (f"; it ends: {_visible(text[-120:])}" if text.strip() else ""))
-        return 2
-    kept, dropped = select(candidates, today=args.today, feed_text=Path(args.feed).read_text(),
-                           cache=recent_lookups(args.dir), allow=spark_logs.load_allow(args.dir / "allow.txt"),
-                           max_candidates=args.max_candidates)
-    path = args.out or args.dir / f"news-{args.today}.txt"
-    write_candidates(path, kept, args.today)
+        return 2, []
+    kept, dropped = select(candidates, today=args.today, feed_text=feed_text, cache=recent_lookups(args.dir), allow=allow)
     noun = "candidate" if len(kept) == 1 else "candidates"
     reasons = ", ".join(f"{n} {reason}" for reason, n in dropped.items())  # in the order the rules apply
     say(f"{len(kept)} {noun} for lookup from {len(candidates)} named" + (f" (dropped: {reasons})" if reasons else ""))
     where = sources(candidates)
     for indicator, label in kept:
         say(f"  {indicator}  {label}  {_visible(where.get(indicator))}")
+    return 0, kept
+
+
+def _find(args, http, say):
+    feed_text = Path(args.feed).read_text()
+    allow = spark_logs.load_allow(args.dir / "allow.txt")
+    state = load_waiting(args.dir, args.today)
+    waiting = state["waiting"]
+    code, new = 0, []
+    if args.ask or week_unread(state["read"], args.today):
+        code, new = _read(args, http, say, feed_text, allow)
+        if code == 0:
+            state["read"] = args.today
+        waiting.update({value: _waiting_entry(label, args.today) for value, label in new})
+    else:
+        say(f"The week's reports were read on {state['read']}; the model is not asked")
+    gone = prune(waiting, feed_text, allow, args.today)
+    if gone:
+        say("Off the waiting list: " + ", ".join(f"{n} {reason}" for reason, n in gone.items()))
+    new = [value for value, _ in new]
+    today = pick(waiting, new, args.today, args.max_candidates)
+    second = sum(waiting[value]["first"] is not None for value in today)
+    fresh = len(set(today) & set(new))
+    parts = [f"{n} {what}" for n, what in ((fresh, "new"), (len(today) - fresh - second, "left over"),
+                                           (second, "second look" if second == 1 else "second looks")) if n]
+    path = args.out or args.dir / f"news-{args.today}.txt"
+    write_candidates(path, [(value, waiting[value]["label"]) for value in today], args.today)
+    if not args.dry_run:
+        save_waiting(args.dir, state)
+    say(f"{len(today)} to look up today" + (f" ({', '.join(parts)})" if parts else "")
+        + f"; {len(waiting) - len(today)} more on the waiting list")
     say(f"Written to {path}")
-    return 0
+    return code
 
 
 def _check(args, say):
@@ -451,7 +660,7 @@ def _check(args, say):
     say(f"Checking {len(entries)} indicators against the reputation service (min {vt_check.DEFAULT_MIN_MALICIOUS} malicious "
         f"detections, IPs {vt_check.MIN_MALICIOUS['IP']}" + (", dry run)" if args.dry_run else ")"))
     try:
-        results = check(args.check, args.feed, args.dir / NEWS_CACHE_NAME, vt_check.make_fetch(key),
+        results = check(args.check, args.feed, args.dir, vt_check.make_fetch(key),
                         today=args.today, dry_run=args.dry_run, delay=args.delay, out=say)
     except vt_check.VTError as e:
         say(f"news agent: {e}; the rows added before it are in the feed")
@@ -478,11 +687,14 @@ def main(argv=None, *, http=None):
     parser = argparse.ArgumentParser(description="Find indicators in the week's security reporting and check them.")
     parser.add_argument("--check", type=Path, metavar="FILE",
                         help="look this candidates file up instead of asking the model")
-    parser.add_argument("--dry-run", action="store_true", help="with --check: look up, change nothing")
+    parser.add_argument("--ask", action="store_true", help="ask the model even in a week already read")
+    parser.add_argument("--dry-run", action="store_true",
+                        help="leave the waiting list as it is; with --check: look up, change nothing")
     parser.add_argument("--max-candidates", type=int, default=MAX_CANDIDATES, metavar="N",
-                        help=f"at most N candidates for lookup (default {MAX_CANDIDATES})")
+                        help=f"at most N lookups today, the rest wait (default {MAX_CANDIDATES})")
     parser.add_argument("--dir", type=Path, default=DEFAULT_DIR,
-                        help="the syslog directory: checked.json, allow.txt and the candidates file live there")
+                        help="the syslog directory: checked.json, allow.txt, the waiting list and the candidates "
+                             "file live there")
     parser.add_argument("--feed", type=Path, default=vt_check.FEED, help="the feed CSV")
     parser.add_argument("--out", type=Path, help="the candidates file to write (default <dir>/news-<today>.txt)")
     parser.add_argument("--delay", type=float, default=vt_check.FREE_API_DELAY,

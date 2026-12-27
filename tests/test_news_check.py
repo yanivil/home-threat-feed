@@ -20,8 +20,9 @@ SEED_ROW = "confirmed-ip-7b3f0a9c21,185.1.5.7,IP,medium,high,AB,confirmed 2026-0
 TODAY = date.today().isoformat()
 
 # Stands in for news_agent.py: records each call (its arguments, whether the feed lock was held) in
-# agent_calls.jsonl beside it. Without --check it writes STUB_CANDIDATES candidates to the --out file (or
-# exits STUB_AGENT_EXIT the way the real one does for a missing key, 3, or an unreachable model, 2). With
+# agent_calls.jsonl beside it. Without --check it writes STUB_CANDIDATES candidates to the --out file and
+# exits STUB_AGENT_EXIT: like the real one it writes what the waiting list has due also when the model could
+# not be reached (2), its key is missing (3) or it opened no report (5); any other status is a crash. With
 # --check it appends STUB_ADD rows to the feed beside it unless --dry-run (and a bad row with STUB_BAD_ROW),
 # prints what the real one prints and exits STUB_CHECK_EXIT.
 STUB_NEWS_AGENT = """\
@@ -52,17 +53,17 @@ if "--check" in args:
     print("News check: 1 added, 1 clean")
     sys.exit(int(os.environ.get("STUB_CHECK_EXIT", "0")))
 status = int(os.environ.get("STUB_AGENT_EXIT", "0"))
-if status == 3:
-    print("news agent: no ANTHROPIC_API_KEY in the Keychain (service spark-ioc-feed)")
-    sys.exit(3)
-if status:
-    print("news agent: Overloaded")
+said = {0: "news usage: input=50000 output=3000 searches=8 fetches=4 seconds=120",
+        2: "news agent: Overloaded", 3: "news agent: no ANTHROPIC_API_KEY in the Keychain (service spark-ioc-feed)",
+        5: "news agent: the model opened no report in two tries"}
+if status not in said:
     sys.exit(status)
+print(said[status])
 out = Path(args[args.index("--out") + 1])
 n = int(os.environ.get("STUB_CANDIDATES", "2"))
 out.write_text("# News candidates\\n" + "".join(f"bad{i}.example\\tNews 2026-10-28 Fake parcel SMS\\n" for i in range(n)))
-print("news usage: input=50000 output=3000 searches=8 fetches=4 seconds=120")
-print(f"{n} candidates for lookup from {n} named")
+print(f"{n} to look up today")
+sys.exit(status)
 """
 
 # Stands in for spark_brief.py: records each call (its arguments, whether the feed lock was held) in
@@ -92,7 +93,7 @@ class NewsCheckTest(unittest.TestCase):
         self.bin.mkdir()
         (self.bin / "osascript").write_text(STUB_OSASCRIPT)
         (self.bin / "osascript").chmod(0o755)
-        self.env = {k: v for k, v in os.environ.items() if k not in ("VT_API_KEY", "REPUTATION_API_KEY", "DRY_RUN", "MAX_CANDIDATES")}
+        self.env = {k: v for k, v in os.environ.items() if k not in ("VT_API_KEY", "REPUTATION_API_KEY", "DRY_RUN", "MAX_CANDIDATES", "ASK")}
         self.env.update({
             "PATH": f"{self.bin}{os.pathsep}{self.env.get('PATH', '')}",
             "GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1",
@@ -196,14 +197,15 @@ class NewsCheckTest(unittest.TestCase):
         self.assertEqual(self.head(), before)
         self.assertIn("Feed unchanged", proc.stdout)
 
-    def test_a_quiet_day_takes_no_lock_and_looks_nothing_up(self):
+    def test_a_morning_with_nothing_due_takes_no_lock_and_looks_nothing_up(self):
         self.stub_sleep()
 
         proc = self.run_script(STUB_CANDIDATES=0)
 
         self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
         self.assertEqual(len(self.calls("agent")), 1, "no --check without candidates")
-        self.assertIn("No candidates today", proc.stdout)
+        self.assertIn("Nothing to look up today", proc.stdout)
+        self.assertEqual(self.calls("brief"), [], "and it sends nothing")
         self.assertIn("News check done", proc.stdout)
         self.assertFalse(self.sleeps.exists())
 
@@ -213,7 +215,8 @@ class NewsCheckTest(unittest.TestCase):
         proc = self.run_script(DRY_RUN=1, STUB_ADD=2)
 
         self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
-        _, check = self.calls("agent")
+        find, check = self.calls("agent")
+        self.assertEqual(find["args"], ["--out", f"syslog/news-{TODAY}.txt", "--dry-run"])
         self.assertEqual(check["args"], ["--check", f"syslog/news-{TODAY}.txt", "--dry-run"])
         self.assertEqual(self.head(), before)
         self.assertIn("dry run", proc.stdout)
@@ -250,30 +253,65 @@ class NewsCheckTest(unittest.TestCase):
 
         self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
         self.assertEqual(self.calls("agent")[0]["args"], ["--out", f"syslog/news-{TODAY}.txt", "--max-candidates", "10"])
-        self.assertIn("up to 10 candidates", proc.stdout)
+        self.assertIn("up to 10 lookups", proc.stdout)
 
-    def test_a_missing_anthropic_key_fails_before_the_lock_with_a_notice(self):
+    def test_ask_in_the_environment_asks_for_a_new_reading(self):
+        self.assertEqual(self.run_script(ASK=1).returncode, 0)
+        self.assertEqual(self.calls("agent")[0]["args"], ["--out", f"syslog/news-{TODAY}.txt", "--ask"])
+        self.run_script(ASK=0)
+        self.assertEqual(self.calls("agent")[2]["args"], ["--out", f"syslog/news-{TODAY}.txt"])
+
+    def test_a_missing_anthropic_key_with_nothing_due_fails_before_the_lock_with_a_notice(self):
         self.stub_sleep()
 
-        proc = self.run_script(STUB_AGENT_EXIT=3)
+        proc = self.run_script(STUB_AGENT_EXIT=3, STUB_CANDIDATES=0)
 
         self.assertEqual(proc.returncode, 1)
         self.assertEqual(len(self.calls("agent")), 1)
-        self.assertEqual(self.notices(), ["News check failed: no ANTHROPIC_API_KEY in the Keychain, the news agent "
-                                          "cannot run (README, \"News agent\")"])
+        self.assertEqual(self.notices(), ["News check failed: no ANTHROPIC_API_KEY in the Keychain, the week's reports "
+                                          "cannot be read (README, \"News agent\")"])
         self.assertIn("ERROR: no ANTHROPIC_API_KEY", proc.stdout)
         self.assertFalse(self.sleeps.exists())
         self.assertFalse(self.lock.exists())
         self.assertEqual(self.notifications.read_text().count("\n"), 1)
 
     def test_an_unreachable_model_fails_with_a_notice(self):
-        proc = self.run_script(STUB_AGENT_EXIT=2)
+        proc = self.run_script(STUB_AGENT_EXIT=2, STUB_CANDIDATES=0)
 
         self.assertEqual(proc.returncode, 1)
         self.assertEqual(len(self.calls("agent")), 1)
-        self.assertEqual(self.notices(), ["News check failed: the model call failed, nothing was looked up "
+        self.assertEqual(self.notices(), ["News check failed: the model call failed; it asks again tomorrow "
                                           "(see " + os.path.expanduser("~/Library/Logs/spark-ioc-feed/news-check.log") + ")"])
         self.assertIn("news agent: Overloaded", proc.stdout, "the agent's reason is in the log")
+
+    def test_an_unread_week_is_one_line_to_telegram_after_the_lookups_that_were_due(self):
+        proc = self.run_script(STUB_AGENT_EXIT=5, STUB_ADD=1)
+
+        self.assertEqual(proc.returncode, 1)
+        self.assertEqual(self.subject(), f"Add 1 indicator from news {TODAY}")
+        self.assertEqual(self.head(self.origin), self.head())
+        self.assertEqual(self.notices(), ["News check failed: the model opened no report in two tries; it asks again tomorrow"])
+        self.assertFalse(self.calls("brief")[0]["locked"], "the lock is given back before the notice")
+        self.assertNotIn("News check done", proc.stdout)
+
+    def test_a_model_failure_and_a_later_one_share_one_notice(self):
+        proc = self.run_script(STUB_AGENT_EXIT=5, STUB_CHECK_EXIT=4)
+
+        self.assertEqual(proc.returncode, 1)
+        [notice] = self.notices()
+        self.assertTrue(notice.startswith("News check failed: the model opened no report in two tries; it asks again "
+                                          "tomorrow; and news_agent.py --check exited 4: the lookup quota is reached"), notice)
+
+    def test_an_agent_that_crashed_stops_the_run(self):
+        self.candidates.parent.mkdir()
+        self.candidates.write_text("old.example\tNews 2026-10-28\n")
+
+        proc = self.run_script(STUB_AGENT_EXIT=1)
+
+        self.assertEqual(proc.returncode, 1)
+        self.assertEqual(len(self.calls("agent")), 1, "an old candidates file is not looked up")
+        [notice] = self.notices()
+        self.assertTrue(notice.startswith("News check failed: news_agent.py exited 1, nothing was looked up"), notice)
 
     def test_a_quota_stop_still_commits_what_was_added_but_fails(self):
         proc = self.run_script(STUB_ADD=1, STUB_CHECK_EXIT=4)
@@ -443,7 +481,7 @@ class NewsCheckTest(unittest.TestCase):
 
 
 class NewsPlistTest(unittest.TestCase):
-    def test_runs_the_script_every_sunday_at_0630_under_python_app_and_logs_under_library(self):
+    def test_runs_the_script_every_morning_at_0630_under_python_app_and_logs_under_library(self):
         plist = plistlib.loads(PLIST.read_bytes())
         program, flag, command = plist["ProgramArguments"]
 
@@ -452,8 +490,8 @@ class NewsPlistTest(unittest.TestCase):
         self.assertEqual(flag, "-c")
         self.assertIn("'/bin/bash'", command)
         self.assertIn(plist["WorkingDirectory"] + "/news_check.sh", command)
-        # Weekly since 2026-11-30 (D15): launchd's Weekday 0 is Sunday.
-        self.assertEqual(plist["StartCalendarInterval"], {"Weekday": 0, "Hour": 6, "Minute": 30})
+        # Every morning again since D17: the model is asked once a week, the waiting list is worked daily.
+        self.assertEqual(plist["StartCalendarInterval"], {"Hour": 6, "Minute": 30})
         log = plist["StandardOutPath"]
         self.assertTrue(log.endswith("/Library/Logs/spark-ioc-feed/news-check.log"), log)
         self.assertEqual(plist["StandardErrorPath"], log)
