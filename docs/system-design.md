@@ -1439,6 +1439,8 @@ show:
 - A name whose lookup keeps failing stays due for seven days, and each of those mornings sends the
   failure notice. No news lookup had failed by 2026-12-24.
 
+Merged on the owner's word 2026-12-28, the LaunchAgent reloaded without its `Weekday` the same morning.
+
 ## 5. Operating it
 
 - Is the system up? Send `/status` to the bot first: five lines, the receiver, the last daily
@@ -1514,8 +1516,6 @@ show:
     morning brief only when needed, and a weekly report of every inbound attempt on Sundays (D16).
     The build plan is `docs/superpowers/plans/2026-12-08-d16-alerts-weekly.md`; merging, installing
     the weekly LaunchAgent and the wiki change follow the owner's word.
-12. Designed 2026-12-24, approved by the owner and built 2026-12-27 in the worktree
-    `d17-news-retry`: the news job wakes every morning, asks the model again when it opened no
+12. Done 2026-12-28 (designed 2026-12-24, approved and built 2026-12-27): the news job wakes every morning, asks the model again when it opened no
     report, looks up again after 1, 3 and 6 days what too few engines flagged, and catches up on what
-    the lookup limit left out (D17). Merging, reloading the news LaunchAgent and the wiki change
-    follow the owner's word.
+    the lookup limit left out (D17).
