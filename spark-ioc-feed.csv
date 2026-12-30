@@ -2314,3 +2314,4 @@ confirmed-ip-108548c771,85.217.149.10,IP,high,high,AB,Inbound probe of WAN - Spa
 confirmed-ip-e5a9f811e3,158.173.76.71,IP,high,high,AB,Inbound probe of WAN - Spark syslog 2026-12-29 - seen in Spark logs 2026-12-29 - confirmed 2026-12-29
 confirmed-ip-acf9dfcb55,91.92.47.16,IP,high,high,AB,Inbound probe of WAN - Spark syslog 2026-12-29 - seen in Spark logs 2026-12-29 - confirmed 2026-12-29
 confirmed-ip-32274f0cf1,45.33.109.10,IP,high,high,AB,Inbound probe of WAN - Spark syslog 2026-12-29 - seen in Spark logs 2026-12-29 - confirmed 2026-12-29
+confirmed-domain-1ae40fbf11,transport.bonto.page,Domain,low,high,AB,News 2026-12-25 Card skimmer on payment portals - confirmed 2026-12-30
