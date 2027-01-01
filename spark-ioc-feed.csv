@@ -41,8 +41,8 @@ confirmed-domain-35e75f221d,mens-health-online.com,Domain,high,high,AB,Mirage Ki
 confirmed-domain-70c27db64c,locat.sbs,Domain,high,high,AB,Tortoiseshell / Imperial Kitten / UNC1549 - External report 2026-08-26 - confirmed 2026-10-19
 confirmed-domain-448a328e29,tiktok-u.sbs,Domain,high,high,AB,Tortoiseshell / Imperial Kitten / UNC1549 - External report 2026-08-26 - confirmed 2026-10-19
 confirmed-domain-b99f6cd830,neexportfolio.com,Domain,high,high,AB,Tortoiseshell / Imperial Kitten / UNC1549 - External report 2026-08-26 - confirmed 2026-10-19
-confirmed-ip-785893fa2b,172.86.98.113,IP,high,high,AB,Tortoiseshell / Imperial Kitten / UNC1549 - External report 2026-08-26 - confirmed 2026-10-19
-confirmed-ip-e538863ec2,185.253.116.81,IP,medium,high,AB,Tortoiseshell / Imperial Kitten / UNC1549 - External report 2026-08-26 - confirmed 2026-10-19
+confirmed-ip-785893fa2b,172.86.98.113,IP,medium,high,AB,Tortoiseshell / Imperial Kitten / UNC1549 - External report 2026-08-26 - confirmed 2027-01-01
+confirmed-ip-e538863ec2,185.253.116.81,IP,medium,high,AB,Tortoiseshell / Imperial Kitten / UNC1549 - External report 2026-08-26 - confirmed 2027-01-01
 confirmed-md5-1f199bd092,db58adc4a6c192520ed509b20a928279,MD5,high,high,AV,Tortoiseshell / Imperial Kitten / UNC1549 - External report 2026-08-26 - confirmed 2026-10-19
 confirmed-md5-3e26a517ef,07dd28b748656e9e1a870c538d6df68c,MD5,high,high,AV,Tortoiseshell / Imperial Kitten / UNC1549 - External report 2026-08-26 - confirmed 2026-10-19
 confirmed-domain-d4b9509809,realhealthshop.com,Domain,high,high,AB,Mirage Kitten / UNC1549 - External report 2026-07-28 - confirmed 2026-10-19
@@ -56,10 +56,9 @@ confirmed-domain-9de9971480,thehealth-life.com,Domain,high,high,AB,Mirage Kitten
 confirmed-domain-6841ccc953,buisness-centeral-transportation.com,Domain,high,high,AB,Mirage Kitten / UNC1549 - External report 2026-07-28 - confirmed 2026-10-19
 confirmed-domain-d3a1bacbfc,healthcarezoomcenteral.org,Domain,high,high,AB,Mirage Kitten / UNC1549 - External report 2026-07-28 - confirmed 2026-10-19
 confirmed-md5-77b44d8778,a239e655709a2518dd0b7bdbed163679,MD5,high,high,AV,Mirage Kitten / UNC1549 - External report 2026-07-28 - confirmed 2026-10-19
-confirmed-ip-74441569de,175.110.121.39,IP,high,high,AB,Iranian-affiliated APT (CyberAv3ngers lineage) - External report 2026-07-22 - confirmed 2026-10-19
-confirmed-ip-030d89ee3d,192.142.54.79,IP,medium,high,AB,Iranian-affiliated APT (CyberAv3ngers lineage) - External report 2026-07-22 - confirmed 2026-10-19
-confirmed-ip-09037e43c0,185.225.17.225,IP,medium,high,AB,Iranian-affiliated APT (CyberAv3ngers lineage) - External report 2026-07-22 - confirmed 2026-10-19
-confirmed-ip-3e6776faef,79.133.46.209,IP,high,high,AB,Iranian-affiliated APT (CyberAv3ngers lineage) - External report 2026-07-22 - confirmed 2026-10-19
+confirmed-ip-74441569de,175.110.121.39,IP,medium,high,AB,Iranian-affiliated APT (CyberAv3ngers lineage) - External report 2026-07-22 - confirmed 2027-01-01
+confirmed-ip-030d89ee3d,192.142.54.79,IP,medium,high,AB,Iranian-affiliated APT (CyberAv3ngers lineage) - External report 2026-07-22 - confirmed 2027-01-01
+confirmed-ip-09037e43c0,185.225.17.225,IP,high,high,AB,Iranian-affiliated APT (CyberAv3ngers lineage) - External report 2026-07-22 - confirmed 2027-01-01
 confirmed-domain-4bced3604f,uasputnik.com,Domain,high,high,AB,UAC-0277 - External report 2026-09-30 - confirmed 2026-10-19
 confirmed-domain-f8abfa9f71,uasputn.com,Domain,high,high,AB,UAC-0277 - External report 2026-09-30 - confirmed 2026-10-19
 confirmed-domain-e5b15fc7e9,sputnk.com,Domain,high,high,AB,UAC-0277 - External report 2026-09-30 - confirmed 2026-10-19
@@ -67,15 +66,15 @@ confirmed-domain-f187a0265e,fsputnik.com,Domain,high,high,AB,UAC-0277 - External
 confirmed-domain-95d70a327d,ahahahahadebili.help,Domain,medium,high,AB,UAC-0277 - External report 2026-09-30 - confirmed 2026-10-19
 confirmed-domain-52e9e67e27,ukrainerada.top,Domain,medium,high,AB,UAC-0277 - External report 2026-09-30 - confirmed 2026-10-19
 confirmed-domain-8fb765d325,ilovecutecatics.com,Domain,medium,high,AB,UAC-0277 - External report 2026-09-30 - confirmed 2026-10-19
-confirmed-ip-f6ac1becfc,107.175.82.242,IP,high,high,AB,UAC-0277 - External report 2026-09-30 - confirmed 2026-10-19
-confirmed-ip-dc94ae47ce,193.178.159.128,IP,high,high,AB,UAC-0277 - External report 2026-09-30 - confirmed 2026-10-19
+confirmed-ip-f6ac1becfc,107.175.82.242,IP,medium,high,AB,UAC-0277 - External report 2026-09-30 - confirmed 2027-01-01
+confirmed-ip-dc94ae47ce,193.178.159.128,IP,high,high,AB,UAC-0277 - External report 2026-09-30 - confirmed 2027-01-01
 confirmed-url-47250c1825,http://107.175.82.242:9000/wilow/psychedeliclove.exe,URL,high,high,AB,UAC-0277 - External report 2026-09-30 - confirmed 2026-10-19
 confirmed-sha256-2601d7eed8,06f434695f93d7fd11eeff71358ff69fed79d310a66d993bbcc4ff979c117c90,SHA256,high,high,AV,UAC-0277 - External report 2026-09-30 - confirmed 2026-10-19
 confirmed-domain-0d355f4d44,qt-proxy.org,Domain,high,high,AB,QTFY - External report 2026-08-26 - confirmed 2026-10-19
 confirmed-domain-1604b77c52,qtproxy.xyz,Domain,high,high,AB,QTFY - External report 2026-08-26 - confirmed 2026-10-19
 confirmed-domain-cd6c1208f3,anticonstitutionally.sbs,Domain,high,high,AB,QTFY - External report 2026-08-26 - confirmed 2026-10-19
 confirmed-domain-d7a4e4ca86,fastsecurey.info,Domain,high,high,AB,QTFY - External report 2026-08-26 - confirmed 2026-10-19
-confirmed-ip-4bee752c1c,206.119.167.207,IP,medium,high,AB,QTFY - External report 2026-08-26 - confirmed 2026-10-19
+confirmed-ip-4bee752c1c,206.119.167.207,IP,medium,high,AB,QTFY - External report 2026-08-26 - confirmed 2027-01-01
 confirmed-sha256-e7934f2773,7a4c87677d7892b66c30c82ea72893bd29cfe793fade45222b4cf853b877d300,SHA256,high,high,AV,QTFY - External report 2026-08-26 - confirmed 2026-10-19
 confirmed-sha256-f2ae14802b,ba20494fe5a12955a408f076c3677bf8ae600c890554b9906049b8cd07206cfb,SHA256,high,high,AV,QTFY - External report 2026-08-26 - confirmed 2026-10-19
 confirmed-domain-1e5497f519,zmailanalytics.com,Domain,high,high,AB,Laundry Bear - External report 2026-07-23 - confirmed 2026-10-19
@@ -91,14 +90,14 @@ confirmed-domain-1925e14b78,datapub.news,Domain,high,high,AB,Gunra - External re
 confirmed-sha256-e51dad462d,834efe9b392c6c000877ea5613a079445affc16fe8af5997d68c55cafc95e5d1,SHA256,high,high,AV,Gunra - External report 2026-08-10 - confirmed 2026-10-19
 confirmed-sha256-49ae20710a,91f8fc7a3290611e28a35a403fd815554d9d856006cc2ee91ccdb64057ae53b0,SHA256,high,high,AV,Gunra - External report 2026-08-10 - confirmed 2026-10-19
 confirmed-sha256-17673c1c53,a82e496b7b5279cb6b93393ec167dd3f50aff1557366784b25f9e51cb23689d9,SHA256,high,high,AV,Gunra - External report 2026-08-10 - confirmed 2026-10-19
-confirmed-ip-7757a448f7,83.138.53.139,IP,high,high,AB,Medusa - External report 2026-08-18 - confirmed 2026-10-19
-confirmed-ip-6d8c82fd5e,94.156.67.145,IP,high,high,AB,Medusa - External report 2026-08-18 - confirmed 2026-10-19
+confirmed-ip-7757a448f7,83.138.53.139,IP,high,high,AB,Medusa - External report 2026-08-18 - confirmed 2027-01-01
+confirmed-ip-6d8c82fd5e,94.156.67.145,IP,medium,high,AB,Medusa - External report 2026-08-18 - confirmed 2027-01-01
 confirmed-url-aa88abceeb,http://45.61.150.94:8000/storm.exe,URL,medium,high,AB,Medusa - External report 2026-08-18 - confirmed 2026-10-19
 confirmed-domain-a6fa423edd,douncloud.site,Domain,high,high,AB,UAC-0145 (Sandworm) - External report 2026-08-08 - confirmed 2026-10-19
 confirmed-domain-55c33e2680,soprasteria-bg.com,Domain,high,high,AB,UAC-0145 (Sandworm) - External report 2026-08-08 - confirmed 2026-10-19
 confirmed-domain-6cda49dd09,soprasteriabg.com,Domain,high,high,AB,UAC-0145 (Sandworm) - External report 2026-08-08 - confirmed 2026-10-19
 confirmed-domain-366e6bb177,atlasgroup-ua.com,Domain,high,high,AB,UAC-0145 (Sandworm) - External report 2026-08-08 - confirmed 2026-10-19
-confirmed-ip-83cb98b7dd,139.28.36.23,IP,high,high,AB,UAC-0145 (Sandworm) - External report 2026-08-08 - confirmed 2026-10-19
+confirmed-ip-83cb98b7dd,139.28.36.23,IP,high,high,AB,UAC-0145 (Sandworm) - External report 2026-08-08 - confirmed 2027-01-01
 confirmed-sha256-f852d554cf,4646ea832a61c9f7bdb11fee64ad82ae6d9856d2f3a4b36a8a4a571145be1260,SHA256,high,high,AV,UAC-0145 (Sandworm) - External report 2026-08-08 - confirmed 2026-10-19
 confirmed-sha256-f1b981ddc0,aeb702f65445d12605a84be6fa31545c71be0bf619b1cbedbee5800a43fc6793,SHA256,high,high,AV,UAC-0145 (Sandworm) - External report 2026-08-08 - confirmed 2026-10-19
 confirmed-sha256-d398e0cc4b,6a60152f7c83d3416925316b75eb7720953cdd69aae9f0e088c789c25f51437f,SHA256,high,high,AV,UAC-0145 (Sandworm) - External report 2026-08-08 - confirmed 2026-10-19
@@ -116,27 +115,27 @@ confirmed-domain-4c693e18bb,virtualdailyplanner.pro,Domain,high,high,AB,UAC-0099
 confirmed-domain-4dc69bd89c,telemetry-conf.com,Domain,high,high,AB,UAC-0099 - External report 2026-10-08 - confirmed 2026-10-19
 confirmed-domain-3dbcfa0cd2,flycloud-service.com,Domain,high,high,AB,UAC-0099 - External report 2026-10-08 - confirmed 2026-10-19
 confirmed-domain-95cfe0c649,airarticlegenerate.com,Domain,high,high,AB,UAC-0099 - External report 2026-10-08 - confirmed 2026-10-19
-confirmed-ip-e6e4ee08a2,64.95.10.223,IP,medium,high,AB,UAC-0099 - External report 2026-10-08 - confirmed 2026-10-19
-confirmed-ip-ea194cc5fe,64.95.13.210,IP,medium,high,AB,UAC-0099 - External report 2026-10-08 - confirmed 2026-10-19
+confirmed-ip-e6e4ee08a2,64.95.10.223,IP,medium,high,AB,UAC-0099 - External report 2026-10-08 - confirmed 2027-01-01
+confirmed-ip-ea194cc5fe,64.95.13.210,IP,high,high,AB,UAC-0099 - External report 2026-10-08 - confirmed 2027-01-01
 confirmed-domain-784c5870de,secure-dns-hub.com,Domain,high,high,AB,Star Blizzard - External report 2026-09-29 - confirmed 2026-10-19
 confirmed-domain-7f684c7835,cyrna.top,Domain,high,high,AB,Star Blizzard - External report 2026-09-29 - confirmed 2026-10-19
 confirmed-domain-417bc5adb0,drasw.club,Domain,high,high,AB,Star Blizzard - External report 2026-09-29 - confirmed 2026-10-19
-confirmed-ip-0bba48de83,5.199.162.157,IP,medium,high,AB,ShinyHunters (UNC6240) - External report 2026-09-25 - confirmed 2026-10-19
-confirmed-ip-a5c0bad828,104.219.234.138,IP,high,high,AB,ShinyHunters (UNC6240) - External report 2026-09-25 - confirmed 2026-10-19
+confirmed-ip-0bba48de83,5.199.162.157,IP,medium,high,AB,ShinyHunters (UNC6240) - External report 2026-09-25 - confirmed 2027-01-01
+confirmed-ip-a5c0bad828,104.219.234.138,IP,high,high,AB,ShinyHunters (UNC6240) - External report 2026-09-25 - confirmed 2027-01-01
 confirmed-domain-b8d642c8c5,winmanage-me.network,Domain,high,high,AB,ShinyHunters (UNC6240) - External report 2026-09-25 - confirmed 2026-10-19
 confirmed-sha256-69e5624ef3,3ba215692665513abfffd4e815c5c45f2d41e5dcc4283a2a3b740930c5c417c3,SHA256,high,high,AV,ShinyHunters (UNC6240) - External report 2026-09-25 - confirmed 2026-10-19
 confirmed-domain-db91f383d1,technicais.sytes.net,Domain,high,high,AB,TraderTraitor - External report 2026-09-18 - confirmed 2026-10-19
 confirmed-domain-6e1c3b16ed,storage.hubpage.cloud,Domain,high,high,AB,TraderTraitor - External report 2026-09-18 - confirmed 2026-10-19
 confirmed-domain-5b2b24e1f9,grenight.com,Domain,high,high,AB,TraderTraitor - External report 2026-09-18 - confirmed 2026-10-19
 confirmed-domain-d5f655f0f5,hashicorp-terraform.io,Domain,medium,high,AB,TraderTraitor - External report 2026-09-18 - confirmed 2026-10-19
-confirmed-ip-fb1f001e55,176.97.114.232,IP,medium,high,AB,TraderTraitor - External report 2026-09-18 - confirmed 2026-10-19
-confirmed-ip-04e2bd8b8d,85.137.56.245,IP,medium,high,AB,TraderTraitor - External report 2026-09-18 - confirmed 2026-10-19
-confirmed-ip-4044b3f44f,91.148.134.115,IP,high,high,AB,FamousSparrow - External report 2026-09-17 - confirmed 2026-10-19
-confirmed-ip-6d0c8fe5de,77.111.101.40,IP,high,high,AB,FamousSparrow - External report 2026-09-17 - confirmed 2026-10-19
-confirmed-ip-987391a32b,38.60.197.55,IP,high,high,AB,FamousSparrow - External report 2026-09-17 - confirmed 2026-10-19
-confirmed-ip-7d60de22a0,216.238.121.164,IP,high,high,AB,FamousSparrow - External report 2026-09-17 - confirmed 2026-10-19
-confirmed-ip-fed5bd11d2,38.60.241.65,IP,high,high,AB,FamousSparrow - External report 2026-09-17 - confirmed 2026-10-19
-confirmed-ip-5a8e87dcf3,38.60.241.127,IP,high,high,AB,FamousSparrow - External report 2026-09-17 - confirmed 2026-10-19
+confirmed-ip-fb1f001e55,176.97.114.232,IP,medium,high,AB,TraderTraitor - External report 2026-09-18 - confirmed 2027-01-01
+confirmed-ip-04e2bd8b8d,85.137.56.245,IP,high,high,AB,TraderTraitor - External report 2026-09-18 - confirmed 2027-01-01
+confirmed-ip-4044b3f44f,91.148.134.115,IP,medium,high,AB,FamousSparrow - External report 2026-09-17 - confirmed 2027-01-01
+confirmed-ip-6d0c8fe5de,77.111.101.40,IP,high,high,AB,FamousSparrow - External report 2026-09-17 - confirmed 2027-01-01
+confirmed-ip-987391a32b,38.60.197.55,IP,medium,high,AB,FamousSparrow - External report 2026-09-17 - confirmed 2027-01-01
+confirmed-ip-7d60de22a0,216.238.121.164,IP,high,high,AB,FamousSparrow - External report 2026-09-17 - confirmed 2027-01-01
+confirmed-ip-fed5bd11d2,38.60.241.65,IP,high,high,AB,FamousSparrow - External report 2026-09-17 - confirmed 2027-01-01
+confirmed-ip-5a8e87dcf3,38.60.241.127,IP,medium,high,AB,FamousSparrow - External report 2026-09-17 - confirmed 2027-01-01
 confirmed-domain-edf85e1d71,secboxes.com,Domain,high,high,AB,APT31 (TA412) - External report 2026-09-09 - confirmed 2026-10-19
 confirmed-domain-09c25fa897,msbenefit.com,Domain,high,high,AB,APT31 (TA412) - External report 2026-09-09 - confirmed 2026-10-19
 confirmed-sha256-5bd9e5c3fa,7d6f6dcb17a423bdd7715f8a4e34f2939501a761bc9bf7aa005f805ef1f82288,SHA256,high,high,AV,APT31 (TA412) - External report 2026-09-09 - confirmed 2026-10-19
@@ -158,30 +157,30 @@ confirmed-domain-a37b6cb3de,whatismybestthing.com,Domain,high,high,AB,HoneyMyte 
 confirmed-domain-763029a950,envell.xyz,Domain,high,high,AB,Lazarus - External report 2026-08-11 - confirmed 2026-10-19
 confirmed-domain-5a16680c88,enveil.online,Domain,high,high,AB,Lazarus - External report 2026-08-11 - confirmed 2026-10-19
 confirmed-domain-683afac294,uxtramine.org,Domain,high,high,AB,Lazarus - External report 2026-08-11 - confirmed 2026-10-19
-confirmed-ip-82b95cbe8a,135.181.67.203,IP,high,high,AB,Lazarus - External report 2026-08-11 - confirmed 2026-10-19
-confirmed-ip-46713394f7,135.181.185.158,IP,high,high,AB,Lazarus - External report 2026-08-11 - confirmed 2026-10-19
+confirmed-ip-82b95cbe8a,135.181.67.203,IP,high,high,AB,Lazarus - External report 2026-08-11 - confirmed 2027-01-01
+confirmed-ip-46713394f7,135.181.185.158,IP,high,high,AB,Lazarus - External report 2026-08-11 - confirmed 2027-01-01
 confirmed-sha256-448dd84c37,458a1927d2c36a9cc8990ffc34a7969d0165d364f30204645d5c522d65fc1d88,SHA256,high,high,AV,UAC-0099 - External report 2026-10-10 - confirmed 2026-10-19
-confirmed-ip-fa64407260,38.60.224.51,IP,high,high,AB,FamousSparrow - External report 2026-09-17 - confirmed 2026-10-19
-confirmed-ip-ccbf11623d,149.104.90.203,IP,medium,high,AB,FamousSparrow - External report 2026-09-17 - confirmed 2026-10-19
-confirmed-ip-8e2fcaa587,216.238.110.120,IP,high,high,AB,FamousSparrow - External report 2026-09-17 - confirmed 2026-10-19
+confirmed-ip-fa64407260,38.60.224.51,IP,medium,high,AB,FamousSparrow - External report 2026-09-17 - confirmed 2027-01-01
+confirmed-ip-ccbf11623d,149.104.90.203,IP,medium,high,AB,FamousSparrow - External report 2026-09-17 - confirmed 2027-01-01
+confirmed-ip-8e2fcaa587,216.238.110.120,IP,high,high,AB,FamousSparrow - External report 2026-09-17 - confirmed 2027-01-01
 confirmed-domain-0b29672bcf,windows-update-catalog.serveftp.com,Domain,high,high,AB,UAT-6275 (Silent Lynx) - External report 2026-10-14 - confirmed 2026-10-19
 confirmed-domain-dd063830ec,microsoft-secure-login.servehttp.com,Domain,medium,high,AB,UAT-6275 (Silent Lynx) - External report 2026-10-14 - confirmed 2026-10-19
 confirmed-domain-64cf6a88ad,updates-check-microsoft.ddns.net,Domain,high,high,AB,UAT-6275 (Silent Lynx) - External report 2026-10-14 - confirmed 2026-10-19
 confirmed-domain-4400df0854,ctldl-windowsupdate.ddns.net,Domain,medium,high,AB,UAT-6275 (Silent Lynx) - External report 2026-10-14 - confirmed 2026-10-19
-confirmed-ip-ab4e56e288,62.113.66.137,IP,high,high,AB,UAT-6275 (Silent Lynx) - External report 2026-10-14 - confirmed 2026-10-19
-confirmed-ip-78e40e6aaa,154.205.145.179,IP,medium,high,AB,UAT-6275 (Silent Lynx) - External report 2026-10-14 - confirmed 2026-10-19
+confirmed-ip-ab4e56e288,62.113.66.137,IP,high,high,AB,UAT-6275 (Silent Lynx) - External report 2026-10-14 - confirmed 2027-01-01
+confirmed-ip-78e40e6aaa,154.205.145.179,IP,high,high,AB,UAT-6275 (Silent Lynx) - External report 2026-10-14 - confirmed 2027-01-01
 confirmed-domain-897b6bedc4,osc-cdn.com,Domain,high,high,AB,UAT-11587 - External report 2026-09-30 - confirmed 2026-10-19
 confirmed-domain-5aa277a127,wps-cn.com,Domain,high,high,AB,UAT-11587 - External report 2026-09-30 - confirmed 2026-10-19
-confirmed-ip-b24821471e,103.27.110.220,IP,high,high,AB,UAT-11587 - External report 2026-09-30 - confirmed 2026-10-19
+confirmed-ip-b24821471e,103.27.110.220,IP,high,high,AB,UAT-11587 - External report 2026-09-30 - confirmed 2027-01-01
 confirmed-sha256-ad4c9a1fd5,e809da86bd81463347fa7f922d3e088755a94a331889d32acb55aa8f57778a34,SHA256,high,high,AV,UAT-11587 - External report 2026-09-30 - confirmed 2026-10-19
 confirmed-domain-9dcc8260f8,vip8888vn.xyz,Domain,high,high,AB,UAT-10147 - External report 2026-08-20 - confirmed 2026-10-19
 confirmed-domain-6e763bd225,udvyiwvfs.cyou,Domain,high,high,AB,UAT-10147 - External report 2026-08-20 - confirmed 2026-10-19
 confirmed-domain-ee8e4aa4ca,kl21177.com,Domain,high,high,AB,UAT-10147 - External report 2026-08-20 - confirmed 2026-10-19
-confirmed-ip-dd78cd38ae,27.124.2.46,IP,high,high,AB,UAT-10147 - External report 2026-08-20 - confirmed 2026-10-19
-confirmed-ip-7133bdf30c,139.180.197.150,IP,high,high,AB,UAT-10147 - External report 2026-08-20 - confirmed 2026-10-19
+confirmed-ip-dd78cd38ae,27.124.2.46,IP,high,high,AB,UAT-10147 - External report 2026-08-20 - confirmed 2027-01-01
+confirmed-ip-7133bdf30c,139.180.197.150,IP,high,high,AB,UAT-10147 - External report 2026-08-20 - confirmed 2027-01-01
 confirmed-sha256-54a668e6c8,008f28989917a9712657de5675fc024b65cb27536734e9b54ea6c3af00ea70f2,SHA256,high,high,AV,UAT-10147 - External report 2026-08-20 - confirmed 2026-10-19
-confirmed-ip-0a8822a8b3,172.86.126.18,IP,high,high,AB,Chaos ransomware - External report 2026-07-23 - confirmed 2026-10-19
-confirmed-ip-2230946484,94.140.114.192,IP,high,high,AB,Chaos ransomware (STAC4749) - External report 2026-07-28 - confirmed 2026-10-19
+confirmed-ip-0a8822a8b3,172.86.126.18,IP,high,high,AB,Chaos ransomware - External report 2026-07-23 - confirmed 2027-01-01
+confirmed-ip-2230946484,94.140.114.192,IP,high,high,AB,Chaos ransomware (STAC4749) - External report 2026-07-28 - confirmed 2027-01-01
 confirmed-domain-dac031f9de,de3.filedwnld.top,Domain,high,high,AB,Chaos ransomware (STAC4749) - External report 2026-07-28 - confirmed 2026-10-19
 confirmed-domain-c551ef30df,fa5.flsdwnld.online,Domain,high,high,AB,Chaos ransomware (STAC4749) - External report 2026-07-28 - confirmed 2026-10-19
 confirmed-domain-da48badebf,add-mfa.com,Domain,high,high,AB,The Com - External report 2026-09-23 - confirmed 2026-10-19
@@ -193,16 +192,16 @@ confirmed-sha256-97bbf68bc1,55a1eb4c2d3da04376df39d7ba832569c6af1a37a0cf2b95f754
 confirmed-sha256-9b09c36d3c,321e1fb01eb3462b48ff6ccdef132acc1182e3f7456548439f0d4ead12fd98bf,SHA256,high,high,AV,Hazy Scorpius (CLOP) - External report 2026-08-06 - confirmed 2026-10-19
 confirmed-domain-159775de9d,opusaccel.top,Domain,medium,high,AB,UTA0560 - External report 2026-09-09 - confirmed 2026-10-19
 confirmed-domain-56cabb1b63,shinewrist.net,Domain,high,high,AB,UTA0560 - External report 2026-09-09 - confirmed 2026-10-19
-confirmed-ip-99b4b6dc04,206.166.251.164,IP,medium,high,AB,UTA0560 - External report 2026-09-09 - confirmed 2026-10-19
+confirmed-ip-99b4b6dc04,206.166.251.164,IP,medium,high,AB,UTA0560 - External report 2026-09-09 - confirmed 2027-01-01
 confirmed-domain-90e38771c2,thecovnresation.com,Domain,high,high,AB,UTA0565 - External report 2026-09-21 - confirmed 2026-10-19
 confirmed-domain-36fa70117b,chinadigitaltimes.top,Domain,high,high,AB,UTA0565 - External report 2026-09-21 - confirmed 2026-10-19
 confirmed-domain-d4075bcf7b,borneobulletins.top,Domain,high,high,AB,UTA0565 - External report 2026-09-21 - confirmed 2026-10-19
 confirmed-domain-cabfb1085e,evo.hoster-kg.com,Domain,high,high,AB,SilkParasite - External report 2026-08-18 - confirmed 2026-10-19
 confirmed-domain-e67a759694,manager.skycom.support,Domain,high,high,AB,SilkParasite - External report 2026-08-18 - confirmed 2026-10-19
 confirmed-domain-214fab8050,it.hpsupporter.com,Domain,medium,high,AB,SilkParasite - External report 2026-08-18 - confirmed 2026-10-19
-confirmed-ip-40d2ac568b,193.29.56.216,IP,medium,high,AB,SilkParasite - External report 2026-08-18 - confirmed 2026-10-19
-confirmed-ip-0db02e1073,45.153.125.200,IP,medium,high,AB,SilkParasite - External report 2026-08-18 - confirmed 2026-10-19
-confirmed-ip-8ddb35f300,2.58.15.14,IP,medium,high,AB,SilkParasite - External report 2026-08-18 - confirmed 2026-10-19
+confirmed-ip-40d2ac568b,193.29.56.216,IP,medium,high,AB,SilkParasite - External report 2026-08-18 - confirmed 2027-01-01
+confirmed-ip-0db02e1073,45.153.125.200,IP,medium,high,AB,SilkParasite - External report 2026-08-18 - confirmed 2027-01-01
+confirmed-ip-8ddb35f300,2.58.15.14,IP,medium,high,AB,SilkParasite - External report 2026-08-18 - confirmed 2027-01-01
 confirmed-domain-9f03bfd2fd,onepoagiint.vu,Domain,high,high,AB,External alert phishing - 2026-10-01 - confirmed 2026-10-19
 confirmed-domain-a661f0fcaa,saanaconzdcsultingltd.vu,Domain,high,high,AB,External alert phishing - 2026-10-01 - confirmed 2026-10-19
 confirmed-domain-8d0af89ee5,cloudvitasoyaustraliaproductsptyltd.onepoagiint.vu,Domain,high,high,AB,External alert phishing - 2026-10-01 - confirmed 2026-10-19
@@ -328,25 +327,25 @@ confirmed-ip-a0d45bc2e6,45.79.109.193,IP,medium,high,AB,Inbound port scan of WAN
 confirmed-ip-9720b66d05,69.5.169.103,IP,high,high,AB,Inbound port scan of WAN - Spark logs 2026-10-20 - seen in Spark logs 2026-12-30 - confirmed 2026-10-20
 confirmed-ip-c6d30c1a97,66.132.172.241,IP,medium,high,AB,Inbound port scan of WAN - Spark logs 2026-10-20 - seen in Spark logs 2026-12-28 - confirmed 2026-10-20
 confirmed-ip-0b06a3df43,194.88.98.112,IP,medium,high,AB,Inbound port scan of WAN - Spark logs 2026-10-20 - seen in Spark logs 2026-12-29 - confirmed 2026-10-20
-confirmed-ip-588d0465fa,91.92.242.71,IP,medium,high,AB,Inbound port scan of WAN - Spark logs 2026-10-20 - confirmed 2026-10-20
+confirmed-ip-588d0465fa,91.92.242.71,IP,high,high,AB,Inbound port scan of WAN - Spark logs 2026-10-20 - confirmed 2027-01-01
 confirmed-ip-aac6169ec0,141.98.10.198,IP,high,high,AB,Inbound port scan of WAN - Spark logs 2026-10-20 - seen in Spark logs 2026-10-29 - confirmed 2026-10-20
 confirmed-sha1-2ba8aedb05,366e435a1ea0f597deb6ebe7c0c5acdb6e8b33eb,SHA1,high,high,AV,CyberAv3ngers IOCONTROL - External report 2026-07-23 - confirmed 2026-10-20
-confirmed-ip-152b96795f,185.82.73.162,IP,high,high,AB,CyberAv3ngers - External report 2026-04-07 - confirmed 2026-10-20
-confirmed-ip-8fc2f1b8c3,185.82.73.164,IP,high,high,AB,CyberAv3ngers - External report 2026-04-07 - confirmed 2026-10-20
-confirmed-ip-838a6fb335,185.82.73.165,IP,high,high,AB,CyberAv3ngers - External report 2026-04-07 - confirmed 2026-10-20
-confirmed-ip-f539c11c0b,185.82.73.167,IP,high,high,AB,CyberAv3ngers - External report 2026-04-07 - confirmed 2026-10-20
-confirmed-ip-4dfaea3e0c,185.82.73.168,IP,high,high,AB,CyberAv3ngers - External report 2026-04-07 - confirmed 2026-10-20
-confirmed-ip-620e53a1cc,185.82.73.170,IP,high,high,AB,CyberAv3ngers - External report 2026-04-07 - confirmed 2026-10-20
-confirmed-ip-c2ff4f36ad,185.82.73.171,IP,high,high,AB,CyberAv3ngers - External report 2026-04-07 - confirmed 2026-10-20
-confirmed-ip-baa3ce939a,135.136.1.133,IP,high,high,AB,CyberAv3ngers - External report 2026-04-07 - confirmed 2026-10-20
+confirmed-ip-152b96795f,185.82.73.162,IP,high,high,AB,CyberAv3ngers - External report 2026-04-07 - confirmed 2027-01-01
+confirmed-ip-8fc2f1b8c3,185.82.73.164,IP,high,high,AB,CyberAv3ngers - External report 2026-04-07 - confirmed 2027-01-01
+confirmed-ip-838a6fb335,185.82.73.165,IP,high,high,AB,CyberAv3ngers - External report 2026-04-07 - confirmed 2027-01-01
+confirmed-ip-f539c11c0b,185.82.73.167,IP,high,high,AB,CyberAv3ngers - External report 2026-04-07 - confirmed 2027-01-01
+confirmed-ip-4dfaea3e0c,185.82.73.168,IP,high,high,AB,CyberAv3ngers - External report 2026-04-07 - confirmed 2027-01-01
+confirmed-ip-620e53a1cc,185.82.73.170,IP,high,high,AB,CyberAv3ngers - External report 2026-04-07 - confirmed 2027-01-01
+confirmed-ip-c2ff4f36ad,185.82.73.171,IP,high,high,AB,CyberAv3ngers - External report 2026-04-07 - confirmed 2027-01-01
+confirmed-ip-baa3ce939a,135.136.1.133,IP,high,high,AB,CyberAv3ngers - External report 2026-04-07 - confirmed 2027-01-01
 confirmed-sha256-2d7e0d346a,099cc81f8608def0d8e8843a46a76441598171dfe0a2066e09e85c32b4199256,SHA256,low,high,AV,Pay2Key NoDefender wsc.dll - External report 2026-03-24 - confirmed 2026-10-20
 confirmed-domain-e8b7ba0e76,justicehomeland.org,Domain,high,high,AB,Handala (DOJ-seized Mar 2026) - External report 2026-03-23 - confirmed 2026-10-20
 confirmed-domain-dffd536188,handala-hack.to,Domain,high,high,AB,Handala (DOJ-seized Mar 2026) - External report 2026-03-23 - confirmed 2026-10-20
 confirmed-domain-1b8a84f23c,karmabelow80.org,Domain,high,high,AB,Handala (DOJ-seized Mar 2026) - External report 2026-03-23 - confirmed 2026-10-20
 confirmed-domain-1c336bb1ec,handala-redwanted.to,Domain,high,high,AB,Handala (DOJ-seized Mar 2026) - External report 2026-03-23 - confirmed 2026-10-20
-confirmed-ip-4ec842633c,82.25.35.25,IP,medium,high,AB,Handala VPS - External report 2026-03-12 - confirmed 2026-10-20
-confirmed-ip-586a86d8dd,31.57.35.223,IP,medium,high,AB,Handala VPS - External report 2026-03-12 - confirmed 2026-10-20
-confirmed-ip-57c299ef77,107.189.19.52,IP,high,high,AB,Handala C2 VPS - External report 2026-03-12 - confirmed 2026-10-20
+confirmed-ip-4ec842633c,82.25.35.25,IP,medium,high,AB,Handala VPS - External report 2026-03-12 - confirmed 2027-01-01
+confirmed-ip-586a86d8dd,31.57.35.223,IP,medium,high,AB,Handala VPS - External report 2026-03-12 - confirmed 2027-01-01
+confirmed-ip-57c299ef77,107.189.19.52,IP,medium,high,AB,Handala C2 VPS - External report 2026-03-12 - confirmed 2027-01-01
 confirmed-domain-89b9f75200,gos-usa.xyz,Domain,high,high,AB,Pay2Key - External report 2025-07-08 - confirmed 2026-10-20
 confirmed-sha256-e79d2dcb0e,242fa471582c2f37c17717dc260cb108584c44e86b8831382f7b2f5fc63aeb6b,SHA256,high,high,AV,Pay2Key SFX payload - External report 2025-07-08 - confirmed 2026-10-20
 confirmed-sha256-ffc9be9944,7336b865f232f7fccb9b85524d5ebdc444344de363f77e1b1c3eaeeb3428e1a5,SHA256,low,high,AV,Pay2Key SFX payload - External report 2025-07-08 - confirmed 2026-10-20
@@ -373,8 +372,8 @@ confirmed-domain-57ea0f5863,api.ra-backup.com,Domain,high,high,AB,Fake RedAlert 
 confirmed-url-e1a52e37f8,https://api.ra-backup.com/analytics/submit.php,URL,high,high,AB,Fake RedAlert spyware (unattributed Iran-aligned) - External report 2026-03-09 - confirmed 2026-10-20
 confirmed-sha256-a39e532cd8,83651b0589665b112687f0858bfe2832ca317ba75e700c91ac34025ee6578b72,SHA256,high,high,AV,Fake RedAlert spyware (unattributed Iran-aligned) - External report 2026-03-09 - confirmed 2026-10-20
 confirmed-sha256-1d8abe2c07,0cba66e78ddaeecfdd462c8cb39e443d083dc58c609b0edc73e8101e59ca91e8,SHA256,high,high,AV,Fake RedAlert spyware (unattributed Iran-aligned) - External report 2026-03-09 - confirmed 2026-10-20
-confirmed-ip-a77ac3ae8f,92.113.146.56,IP,high,high,AB,BQTLock Liwaa Mohammed - External report 2025-09-12 - confirmed 2026-10-20
-confirmed-ip-b7c8ea3e9c,208.99.44.55,IP,medium,high,AB,BQTLock Liwaa Mohammed - External report 2025-09-12 - confirmed 2026-10-20
+confirmed-ip-a77ac3ae8f,92.113.146.56,IP,high,high,AB,BQTLock Liwaa Mohammed - External report 2025-09-12 - confirmed 2027-01-01
+confirmed-ip-b7c8ea3e9c,208.99.44.55,IP,medium,high,AB,BQTLock Liwaa Mohammed - External report 2025-09-12 - confirmed 2027-01-01
 confirmed-domain-3aa0d452af,bcoins.online,Domain,medium,high,AB,BQTLock Liwaa Mohammed - External report 2025-09-12 - confirmed 2026-10-20
 confirmed-sha256-7cbf7a1cca,324eabc27a25f524c94bb62573986b3335ab5181ddc6825d959d16aaaccdc7aa,SHA256,high,high,AV,BQTLock Liwaa Mohammed - External report 2025-09-12 - confirmed 2026-10-20
 confirmed-sha256-2342fcf7c3,425b2f283b71237276f84d941d9c2982c7f61a9aff12ece10e15065b73b7165e,SHA256,high,high,AV,BQTLock Liwaa Mohammed - External report 2025-09-12 - confirmed 2026-10-20
@@ -415,7 +414,6 @@ confirmed-sha256-b7f2ae1a73,8b758ccdfbfa5ff3a0b67b2063c2397531cf0f7b3d278298da76
 confirmed-sha256-85164ea0db,0e484560a909fc06b9987db73346efa0ca6750d523f2334913c23e061695f5cc,SHA256,high,high,AV,GhostSec GhostLocker 1.x - External report 2023-11-03 - confirmed 2026-10-20
 confirmed-sha256-1a70aa3c49,4844f44c9de364377f574e4d6a8a77dc0b4d6a67f21ccbf693ac366e52eaa8cb,SHA256,high,high,AV,GhostSec GhostLocker 1.x - External report 2023-11-03 - confirmed 2026-10-20
 confirmed-ip-eaf5ec4284,31.14.32.6,IP,high,high,AB,Inbound probe of WAN - Spark logs 2026-10-20 - seen in Spark logs 2026-12-14 - confirmed 2026-10-20
-confirmed-ip-63bd0fecf8,142.91.102.186,IP,medium,high,AB,Inbound probe of WAN - Spark logs 2026-10-20 - confirmed 2026-10-20
 confirmed-ip-4340ee0980,64.89.160.135,IP,medium,high,AB,Inbound probe of WAN - Spark logs 2026-10-20 - seen in Spark logs 2026-12-28 - confirmed 2026-10-20
 confirmed-ip-607b6ccf5d,35.203.211.47,IP,medium,high,AB,Inbound probe of WAN - Spark logs 2026-10-20 - seen in Spark logs 2026-12-04 - confirmed 2026-10-20
 confirmed-ip-703820c29f,170.64.134.120,IP,high,high,AB,Inbound probe of WAN - Spark logs 2026-10-20 - seen in Spark logs 2026-12-03 - confirmed 2026-10-20
@@ -427,12 +425,12 @@ confirmed-ip-8cd0895d8d,203.25.208.145,IP,high,high,AB,Inbound probe of WAN - Sp
 confirmed-ip-fa46c979f1,182.40.103.253,IP,medium,high,AB,Inbound probe of WAN - Spark logs 2026-10-20 - seen in Spark logs 2027-01-01 - confirmed 2026-10-20
 confirmed-ip-57d3d1093b,31.14.32.8,IP,high,high,AB,Inbound probe of WAN - Spark logs 2026-10-20 - seen in Spark logs 2026-12-10 - confirmed 2026-10-20
 confirmed-ip-7d5187c1dd,92.118.39.71,IP,high,high,AB,Inbound probe of WAN - Spark logs 2026-10-20 - seen in Spark logs 2026-12-30 - confirmed 2026-10-20
-confirmed-ip-8ff45314be,78.128.112.30,IP,high,high,AB,Inbound probe of WAN - Spark logs 2026-10-20 - confirmed 2026-10-20
+confirmed-ip-8ff45314be,78.128.112.30,IP,medium,high,AB,Inbound probe of WAN - Spark logs 2026-10-20 - confirmed 2027-01-01
 confirmed-ip-a5436c44ad,35.203.211.215,IP,medium,high,AB,Inbound probe of WAN - Spark logs 2026-10-20 - seen in Spark logs 2026-12-30 - confirmed 2026-10-20
-confirmed-ip-05d480b6bf,186.244.214.71,IP,medium,high,AB,Inbound probe of WAN - Spark logs 2026-10-20 - confirmed 2026-10-20
-confirmed-ip-2f79cee21a,183.36.126.68,IP,medium,high,AB,Inbound probe of WAN - Spark logs 2026-10-20 - confirmed 2026-10-20
+confirmed-ip-05d480b6bf,186.244.214.71,IP,medium,high,AB,Inbound probe of WAN - Spark logs 2026-10-20 - confirmed 2027-01-01
+confirmed-ip-2f79cee21a,183.36.126.68,IP,high,high,AB,Inbound probe of WAN - Spark logs 2026-10-20 - confirmed 2027-01-01
 confirmed-ip-244bcc0105,147.185.133.140,IP,medium,high,AB,Inbound probe of WAN - Spark logs 2026-10-20 - seen in Spark logs 2026-12-30 - confirmed 2026-10-20
-confirmed-ip-a689bfba91,108.84.235.97,IP,high,high,AB,Inbound probe of WAN - Spark logs 2026-10-20 - confirmed 2026-10-20
+confirmed-ip-a689bfba91,108.84.235.97,IP,high,high,AB,Inbound probe of WAN - Spark logs 2026-10-20 - confirmed 2027-01-01
 confirmed-ip-db6f88a3a4,66.132.224.18,IP,high,high,AB,Inbound probe of WAN - Spark syslog 2026-10-20 - seen in Spark logs 2026-11-29 - confirmed 2026-10-20
 confirmed-ip-bda0c97e90,185.136.15.86,IP,high,high,AB,Inbound probe of WAN - Spark syslog 2026-10-20 - seen in Spark logs 2026-10-29 - confirmed 2026-10-20
 confirmed-ip-9b15cee747,85.217.140.52,IP,high,high,AB,Inbound probe of WAN - Spark syslog 2026-10-20 - seen in Spark logs 2026-12-15 - confirmed 2026-10-20
@@ -441,7 +439,7 @@ confirmed-ip-c3a0fbbf5b,45.153.34.87,IP,high,high,AB,Inbound probe of WAN - Spar
 confirmed-ip-488a36086d,195.206.182.214,IP,medium,high,AB,Inbound probe of WAN - Spark syslog 2026-10-20 - seen in Spark logs 2026-12-31 - confirmed 2026-10-20
 confirmed-ip-5102c361f5,204.76.203.168,IP,high,high,AB,Inbound probe of WAN - Spark syslog 2026-10-20 - seen in Spark logs 2026-11-28 - confirmed 2026-10-20
 confirmed-ip-c23901346b,193.176.31.157,IP,high,high,AB,Inbound probe of WAN - Spark syslog 2026-10-20 - seen in Spark logs 2026-12-29 - confirmed 2026-10-20
-confirmed-ip-8895ce858a,95.215.218.163,IP,medium,high,AB,Inbound probe of WAN - Spark syslog 2026-10-20 - confirmed 2026-10-20
+confirmed-ip-8895ce858a,95.215.218.163,IP,medium,high,AB,Inbound probe of WAN - Spark syslog 2026-10-20 - confirmed 2027-01-01
 confirmed-ip-ba7e003792,20.171.192.135,IP,medium,high,AB,Inbound probe of WAN - Spark syslog 2026-10-20 - seen in Spark logs 2026-12-06 - confirmed 2026-10-20
 confirmed-ip-e964b249d9,89.37.172.130,IP,medium,high,AB,Inbound probe of WAN - Spark syslog 2026-10-20 - seen in Spark logs 2026-12-31 - confirmed 2026-10-20
 confirmed-ip-74377016a6,194.180.49.121,IP,medium,high,AB,Inbound probe of WAN - Spark syslog 2026-10-21 - seen in Spark logs 2026-11-17 - confirmed 2026-10-21
@@ -450,18 +448,17 @@ confirmed-ip-3e0c9c4551,185.224.128.16,IP,medium,high,AB,Inbound probe of WAN - 
 confirmed-ip-d4884d4e3d,78.128.114.174,IP,high,high,AB,Inbound probe of WAN - Spark syslog 2026-10-21 - seen in Spark logs 2026-12-28 - confirmed 2026-10-21
 confirmed-ip-827e665682,94.183.174.95,IP,high,high,AB,Inbound probe of WAN - Spark syslog 2026-10-21 - seen in Spark logs 2026-10-29 - confirmed 2026-10-21
 confirmed-ip-d05ed36b72,85.11.167.7,IP,high,high,AB,Inbound probe of WAN - Spark syslog 2026-10-21 - seen in Spark logs 2026-11-28 - confirmed 2026-10-21
-confirmed-ip-4aa6fe3ba0,5.61.209.106,IP,high,high,AB,Inbound probe of WAN - Spark syslog 2026-10-21 - confirmed 2026-10-21
+confirmed-ip-4aa6fe3ba0,5.61.209.106,IP,high,high,AB,Inbound probe of WAN - Spark syslog 2026-10-21 - confirmed 2027-01-01
 confirmed-ip-5976cd3bac,45.198.224.125,IP,high,high,AB,Inbound probe of WAN - Spark syslog 2026-10-21 - seen in Spark logs 2026-12-28 - confirmed 2026-10-21
 confirmed-ip-defb8082a0,138.226.239.10,IP,medium,high,AB,Inbound probe of WAN - Spark syslog 2026-10-21 - seen in Spark logs 2026-10-29 - confirmed 2026-10-21
-confirmed-ip-ea245844c7,216.180.246.110,IP,medium,high,AB,Inbound probe of WAN - Spark syslog 2026-10-21 - confirmed 2026-10-21
-confirmed-ip-093eef8cfb,185.89.159.14,IP,medium,high,AB,Inbound probe of WAN - Spark syslog 2026-10-21 - confirmed 2026-10-21
+confirmed-ip-093eef8cfb,185.89.159.14,IP,medium,high,AB,Inbound probe of WAN - Spark syslog 2026-10-21 - confirmed 2027-01-01
 confirmed-ip-d2477e9586,81.16.152.2,IP,medium,high,AB,Inbound probe of WAN - Spark syslog 2026-10-21 - seen in Spark logs 2026-12-28 - confirmed 2026-10-21
 confirmed-ip-d5d5e065b1,176.65.149.224,IP,high,high,AB,Inbound probe of WAN - Spark syslog 2026-10-21 - seen in Spark logs 2026-11-29 - confirmed 2026-10-21
 confirmed-ip-6de74fb8ea,195.178.110.204,IP,high,high,AB,Inbound probe of WAN - Spark syslog 2026-10-21 - seen in Spark logs 2026-12-28 - confirmed 2026-10-21
 confirmed-ip-6f96dc0992,176.65.149.220,IP,high,high,AB,Inbound probe of WAN - Spark syslog 2026-10-21 - seen in Spark logs 2026-10-29 - confirmed 2026-10-21
 confirmed-ip-5eacbfa780,176.65.149.31,IP,high,high,AB,Inbound probe of WAN - Spark syslog 2026-10-21 - seen in Spark logs 2026-10-29 - confirmed 2026-10-21
 confirmed-ip-cee082d93e,176.65.149.55,IP,high,high,AB,Inbound probe of WAN - Spark syslog 2026-10-21 - seen in Spark logs 2026-10-29 - confirmed 2026-10-21
-confirmed-ip-628f7726e3,45.198.224.124,IP,high,high,AB,Inbound probe of WAN - Spark syslog 2026-10-21 - confirmed 2026-10-21
+confirmed-ip-628f7726e3,45.198.224.124,IP,high,high,AB,Inbound probe of WAN - Spark syslog 2026-10-21 - confirmed 2027-01-01
 confirmed-ip-b06b9e98a4,45.148.10.230,IP,high,high,AB,Inbound probe of WAN - Spark syslog 2026-10-21 - seen in Spark logs 2026-12-28 - confirmed 2026-10-21
 confirmed-ip-398ebe418c,176.65.149.27,IP,high,high,AB,Inbound probe of WAN - Spark syslog 2026-10-21 - seen in Spark logs 2026-10-29 - confirmed 2026-10-21
 confirmed-ip-639d1e6b64,176.65.149.30,IP,high,high,AB,Inbound probe of WAN - Spark syslog 2026-10-21 - seen in Spark logs 2026-10-29 - confirmed 2026-10-21
@@ -470,33 +467,33 @@ confirmed-ip-153f9de11a,79.124.56.214,IP,high,high,AB,Inbound probe of WAN - Spa
 confirmed-ip-5bfba5399f,176.65.149.64,IP,medium,high,AB,Inbound probe of WAN - Spark syslog 2026-10-21 - seen in Spark logs 2026-10-30 - confirmed 2026-10-21
 confirmed-ip-9da6067982,185.136.15.90,IP,high,high,AB,Inbound probe of WAN - Spark syslog 2026-10-21 - seen in Spark logs 2026-12-28 - confirmed 2026-10-21
 confirmed-ip-0dec70aabc,176.65.149.230,IP,high,high,AB,Inbound probe of WAN - Spark syslog 2026-10-21 - seen in Spark logs 2026-10-29 - confirmed 2026-10-21
-confirmed-ip-ea570d515a,185.136.15.13,IP,medium,high,AB,Inbound probe of WAN - Spark syslog 2026-10-21 - confirmed 2026-10-21
+confirmed-ip-ea570d515a,185.136.15.13,IP,medium,high,AB,Inbound probe of WAN - Spark syslog 2026-10-21 - confirmed 2027-01-01
 confirmed-ip-ab304f5512,141.98.83.48,IP,high,high,AB,Inbound probe of WAN - Spark syslog 2026-10-21 - seen in Spark logs 2026-12-28 - confirmed 2026-10-21
 confirmed-ip-5d609821b8,95.214.53.157,IP,high,high,AB,Inbound probe of WAN - Spark syslog 2026-10-21 - seen in Spark logs 2026-11-28 - confirmed 2026-10-21
 confirmed-ip-67f79de5ca,185.242.226.126,IP,high,high,AB,Inbound probe of WAN - Spark syslog 2026-10-21 - seen in Spark logs 2026-12-28 - confirmed 2026-10-21
 confirmed-ip-bd4cd0687e,45.77.61.56,IP,high,high,AB,Inbound probe of WAN - Spark syslog 2026-10-21 - seen in Spark logs 2026-11-29 - confirmed 2026-10-21
-confirmed-ip-9a8486e1e3,192.141.94.58,IP,medium,high,AB,Inbound probe of WAN - Spark syslog 2026-10-21 - confirmed 2026-10-21
+confirmed-ip-9a8486e1e3,192.141.94.58,IP,medium,high,AB,Inbound probe of WAN - Spark syslog 2026-10-21 - confirmed 2027-01-01
 confirmed-ip-134923bf02,85.217.140.9,IP,high,high,AB,Inbound probe of WAN - Spark syslog 2026-10-21 - seen in Spark logs 2026-12-10 - confirmed 2026-10-21
 confirmed-ip-9057be1984,160.119.76.170,IP,high,high,AB,Inbound probe of WAN - Spark syslog 2026-10-21 - seen in Spark logs 2026-11-03 - confirmed 2026-10-21
 confirmed-ip-d430312125,87.120.104.79,IP,medium,high,AB,Inbound probe of WAN - Spark syslog 2026-10-21 - seen in Spark logs 2026-11-04 - confirmed 2026-10-21
-confirmed-ip-fb03ac9af5,185.136.15.12,IP,medium,high,AB,Inbound probe of WAN - Spark syslog 2026-10-21 - confirmed 2026-10-21
-confirmed-ip-6d982b1c16,45.142.193.169,IP,high,high,AB,Inbound probe of WAN - Spark syslog 2026-10-21 - confirmed 2026-10-21
+confirmed-ip-fb03ac9af5,185.136.15.12,IP,medium,high,AB,Inbound probe of WAN - Spark syslog 2026-10-21 - confirmed 2027-01-01
+confirmed-ip-6d982b1c16,45.142.193.169,IP,high,high,AB,Inbound probe of WAN - Spark syslog 2026-10-21 - confirmed 2027-01-01
 confirmed-ip-1c189c7943,5.188.206.30,IP,high,high,AB,Inbound probe of WAN - Spark syslog 2026-10-21 - seen in Spark logs 2027-01-01 - confirmed 2026-10-21
 confirmed-ip-5ddebcb513,68.209.56.42,IP,medium,high,AB,Inbound probe of WAN - Spark syslog 2026-10-21 - seen in Spark logs 2026-10-29 - confirmed 2026-10-21
 confirmed-ip-a2ab8876ef,80.94.92.130,IP,high,high,AB,Inbound probe of WAN - Spark syslog 2026-10-21 - seen in Spark logs 2026-12-04 - confirmed 2026-10-21
-confirmed-ip-e84132e2f8,82.198.175.226,IP,medium,high,AB,Inbound probe of WAN - Spark syslog 2026-10-21 - confirmed 2026-10-21
+confirmed-ip-e84132e2f8,82.198.175.226,IP,medium,high,AB,Inbound probe of WAN - Spark syslog 2026-10-21 - confirmed 2027-01-01
 confirmed-ip-fc36c60042,185.242.226.72,IP,high,high,AB,Inbound probe of WAN - Spark syslog 2026-10-21 - seen in Spark logs 2026-12-29 - confirmed 2026-10-21
 confirmed-ip-52359e918f,91.92.47.252,IP,high,high,AB,Inbound probe of WAN - Spark syslog 2026-10-21 - seen in Spark logs 2026-12-28 - confirmed 2026-10-21
 confirmed-ip-5ee1c937ca,27.29.116.137,IP,high,high,AB,Inbound probe of WAN - Spark syslog 2026-10-21 - seen in Spark logs 2026-12-12 - confirmed 2026-10-21
-confirmed-ip-89b9580421,79.124.40.162,IP,medium,high,AB,Inbound probe of WAN - Spark syslog 2026-10-21 - confirmed 2026-10-21
+confirmed-ip-89b9580421,79.124.40.162,IP,medium,high,AB,Inbound probe of WAN - Spark syslog 2026-10-21 - confirmed 2027-01-01
 confirmed-ip-aac4f11cc1,85.217.149.59,IP,high,high,AB,Inbound probe of WAN - Spark syslog 2026-10-21 - seen in Spark logs 2026-12-10 - confirmed 2026-10-21
 confirmed-ip-fa2aea0482,193.47.62.187,IP,medium,high,AB,Inbound probe of WAN - Spark syslog 2026-10-21 - seen in Spark logs 2026-11-28 - confirmed 2026-10-21
 confirmed-ip-1948feb5d7,79.124.59.106,IP,medium,high,AB,Inbound probe of WAN - Spark syslog 2026-10-21 - seen in Spark logs 2026-12-26 - confirmed 2026-10-21
 confirmed-ip-429ea9dda2,45.74.28.6,IP,high,high,AB,Inbound probe of WAN - Spark syslog 2026-10-21 - seen in Spark logs 2026-12-28 - confirmed 2026-10-21
-confirmed-ip-9fcde7a68f,41.33.45.100,IP,high,high,AB,Inbound probe of WAN - Spark syslog 2026-10-21 - confirmed 2026-10-21
+confirmed-ip-9fcde7a68f,41.33.45.100,IP,high,high,AB,Inbound probe of WAN - Spark syslog 2026-10-21 - confirmed 2027-01-01
 confirmed-ip-51afdbb8b2,160.119.76.171,IP,medium,high,AB,Inbound probe of WAN - Spark syslog 2026-10-21 - seen in Spark logs 2026-11-03 - confirmed 2026-10-21
 confirmed-ip-1bd39a1085,31.14.32.7,IP,medium,high,AB,Inbound probe of WAN - Spark syslog 2026-10-21 - seen in Spark logs 2026-12-10 - confirmed 2026-10-21
-confirmed-ip-df9c1a90a5,94.154.43.114,IP,high,high,AB,Inbound probe of WAN - Spark syslog 2026-10-21 - confirmed 2026-10-21
+confirmed-ip-df9c1a90a5,94.154.43.114,IP,medium,high,AB,Inbound probe of WAN - Spark syslog 2026-10-21 - confirmed 2027-01-01
 confirmed-ip-f486c4da4f,85.217.140.37,IP,high,high,AB,Inbound probe of WAN - Spark syslog 2026-10-21 - seen in Spark logs 2026-12-10 - confirmed 2026-10-21
 confirmed-ip-ef2f8af23f,85.217.140.45,IP,high,high,AB,Inbound probe of WAN - Spark syslog 2026-10-21 - seen in Spark logs 2026-12-10 - confirmed 2026-10-21
 confirmed-ip-a90b40655b,185.231.33.82,IP,high,high,AB,Inbound probe of WAN - Spark syslog 2026-10-21 - seen in Spark logs 2026-10-29 - confirmed 2026-10-21
@@ -539,18 +536,17 @@ confirmed-ip-fb1f1cb28a,193.163.125.80,IP,high,high,AB,Inbound probe of WAN - Sp
 confirmed-ip-82488cbcb7,93.174.95.106,IP,high,high,AB,Inbound probe of WAN - Spark syslog 2026-10-21 - seen in Spark logs 2026-12-28 - confirmed 2026-10-21
 confirmed-ip-05c5df2799,66.132.172.250,IP,medium,high,AB,Inbound probe of WAN - Spark syslog 2026-10-21 - seen in Spark logs 2026-12-28 - confirmed 2026-10-21
 confirmed-ip-9f6232c6dc,94.154.43.63,IP,high,high,AB,Inbound probe of WAN - Spark syslog 2026-10-21 - seen in Spark logs 2026-10-29 - confirmed 2026-10-21
-confirmed-ip-cd65418cb8,177.172.67.177,IP,medium,high,AB,Inbound probe of WAN - Spark syslog 2026-10-21 - confirmed 2026-10-21
+confirmed-ip-cd65418cb8,177.172.67.177,IP,high,high,AB,Inbound probe of WAN - Spark syslog 2026-10-21 - confirmed 2027-01-01
 confirmed-ip-f7b9a40487,93.123.109.6,IP,high,high,AB,Inbound probe of WAN - Spark syslog 2026-10-21 - seen in Spark logs 2026-12-28 - confirmed 2026-10-21
-confirmed-ip-dcfa799264,130.12.182.224,IP,high,high,AB,Inbound probe of WAN - Spark syslog 2026-10-22 - confirmed 2026-10-22
-confirmed-ip-c2e5247cca,130.12.182.227,IP,high,high,AB,Inbound probe of WAN - Spark syslog 2026-10-22 - confirmed 2026-10-22
-confirmed-ip-e573234e50,204.76.203.195,IP,high,high,AB,Inbound probe of WAN - Spark syslog 2026-10-22 - confirmed 2026-10-22
+confirmed-ip-dcfa799264,130.12.182.224,IP,high,high,AB,Inbound probe of WAN - Spark syslog 2026-10-22 - confirmed 2027-01-01
+confirmed-ip-c2e5247cca,130.12.182.227,IP,medium,high,AB,Inbound probe of WAN - Spark syslog 2026-10-22 - confirmed 2027-01-01
+confirmed-ip-e573234e50,204.76.203.195,IP,high,high,AB,Inbound probe of WAN - Spark syslog 2026-10-22 - confirmed 2027-01-01
 confirmed-ip-a05539b034,150.107.36.82,IP,high,high,AB,Inbound probe of WAN - Spark syslog 2026-10-22 - seen in Spark logs 2026-10-29 - confirmed 2026-10-22
 confirmed-ip-615617afb6,160.119.76.165,IP,medium,high,AB,Inbound probe of WAN - Spark syslog 2026-10-22 - seen in Spark logs 2026-12-17 - confirmed 2026-10-22
-confirmed-ip-1ae50bcbb0,45.156.87.65,IP,medium,high,AB,Inbound probe of WAN - Spark syslog 2026-10-22 - confirmed 2026-10-22
+confirmed-ip-1ae50bcbb0,45.156.87.65,IP,high,high,AB,Inbound probe of WAN - Spark syslog 2026-10-22 - confirmed 2027-01-01
 confirmed-ip-6aae77b05f,46.151.178.14,IP,high,high,AB,Inbound probe of WAN - Spark syslog 2026-10-22 - seen in Spark logs 2026-12-30 - confirmed 2026-10-22
 confirmed-ip-f6d57ee6c5,172.110.223.179,IP,high,high,AB,Inbound probe of WAN - Spark syslog 2026-10-22 - seen in Spark logs 2026-12-28 - confirmed 2026-10-22
 confirmed-ip-3936c6a52a,77.91.71.11,IP,high,high,AB,Inbound probe of WAN - Spark syslog 2026-10-22 - seen in Spark logs 2026-12-28 - confirmed 2026-10-22
-confirmed-ip-a609bed764,216.180.246.24,IP,medium,high,AB,Inbound probe of WAN - Spark syslog 2026-10-22 - confirmed 2026-10-22
 confirmed-ip-c640eb470c,94.102.49.125,IP,medium,high,AB,Inbound probe of WAN - Spark syslog 2026-10-22 - seen in Spark logs 2026-12-09 - confirmed 2026-10-22
 confirmed-ip-5b37daa9d1,216.180.246.139,IP,medium,high,AB,Inbound probe of WAN - Spark syslog 2026-10-22 - seen in Spark logs 2026-12-09 - confirmed 2026-10-22
 confirmed-ip-6fca3b859b,193.163.125.107,IP,high,high,AB,Inbound probe of WAN - Spark syslog 2026-10-22 - seen in Spark logs 2026-12-10 - confirmed 2026-10-22
@@ -560,16 +556,16 @@ confirmed-ip-52ffac0360,193.163.125.76,IP,medium,high,AB,Inbound probe of WAN - 
 confirmed-ip-9d56cc5897,85.217.149.55,IP,high,high,AB,Inbound probe of WAN - Spark syslog 2026-10-22 - seen in Spark logs 2026-12-10 - confirmed 2026-10-22
 confirmed-ip-f7f89b0dc4,85.217.140.41,IP,high,high,AB,Inbound probe of WAN - Spark syslog 2026-10-22 - seen in Spark logs 2026-12-18 - confirmed 2026-10-22
 confirmed-ip-942c99c2ca,172.110.223.173,IP,high,high,AB,Inbound probe of WAN - Spark syslog 2026-10-22 - seen in Spark logs 2026-10-29 - confirmed 2026-10-22
-confirmed-ip-07090f5a17,201.77.3.29,IP,medium,high,AB,Inbound probe of WAN - Spark syslog 2026-10-22 - confirmed 2026-10-22
-confirmed-ip-f72a6e0cf5,130.12.180.196,IP,medium,high,AB,Inbound probe of WAN - Spark syslog 2026-10-22 - confirmed 2026-10-22
+confirmed-ip-07090f5a17,201.77.3.29,IP,medium,high,AB,Inbound probe of WAN - Spark syslog 2026-10-22 - confirmed 2027-01-01
+confirmed-ip-f72a6e0cf5,130.12.180.196,IP,medium,high,AB,Inbound probe of WAN - Spark syslog 2026-10-22 - confirmed 2027-01-01
 confirmed-ip-a2f91c34d2,71.6.155.70,IP,medium,high,AB,Inbound probe of WAN - Spark syslog 2026-10-22 - seen in Spark logs 2026-12-28 - confirmed 2026-10-22
 confirmed-ip-24d3271e95,85.217.149.64,IP,high,high,AB,Inbound probe of WAN - Spark syslog 2026-10-22 - seen in Spark logs 2026-12-10 - confirmed 2026-10-22
-confirmed-ip-17351d277f,76.36.254.73,IP,medium,high,AB,Inbound probe of WAN - Spark syslog 2026-10-22 - confirmed 2026-10-22
+confirmed-ip-17351d277f,76.36.254.73,IP,medium,high,AB,Inbound probe of WAN - Spark syslog 2026-10-22 - confirmed 2027-01-01
 confirmed-ip-098f530cf9,213.209.159.26,IP,high,high,AB,Inbound probe of WAN - Spark syslog 2026-10-22 - seen in Spark logs 2026-12-28 - confirmed 2026-10-22
 confirmed-ip-9a01d22886,185.242.226.9,IP,high,high,AB,Inbound probe of WAN - Spark syslog 2026-10-22 - seen in Spark logs 2026-12-29 - confirmed 2026-10-22
 confirmed-ip-b020cf999f,85.217.140.47,IP,high,high,AB,Inbound probe of WAN - Spark syslog 2026-10-22 - seen in Spark logs 2026-12-10 - confirmed 2026-10-22
 confirmed-ip-3cc2f5882f,85.217.149.24,IP,high,high,AB,Inbound probe of WAN - Spark syslog 2026-10-22 - seen in Spark logs 2026-12-15 - confirmed 2026-10-22
-confirmed-ip-2c1473f0b7,130.12.180.174,IP,medium,high,AB,Inbound probe of WAN - Spark syslog 2026-10-22 - confirmed 2026-10-22
+confirmed-ip-2c1473f0b7,130.12.180.174,IP,medium,high,AB,Inbound probe of WAN - Spark syslog 2026-10-22 - confirmed 2027-01-01
 confirmed-ip-fb5489fda9,85.217.149.68,IP,high,high,AB,Inbound probe of WAN - Spark syslog 2026-10-22 - seen in Spark logs 2026-12-10 - confirmed 2026-10-22
 confirmed-ip-dccfe4a5f5,79.124.62.178,IP,high,high,AB,Inbound probe of WAN - Spark syslog 2026-10-22 - seen in Spark logs 2026-11-28 - confirmed 2026-10-22
 confirmed-ip-db99d31ed1,75.127.6.2,IP,high,high,AB,Inbound probe of WAN - Spark syslog 2026-10-22 - seen in Spark logs 2026-10-30 - confirmed 2026-10-22
@@ -578,7 +574,7 @@ confirmed-ip-3b5f05c936,94.154.43.223,IP,high,high,AB,Inbound probe of WAN - Spa
 confirmed-ip-4962394775,85.217.140.53,IP,high,high,AB,Inbound probe of WAN - Spark syslog 2026-10-22 - seen in Spark logs 2026-12-10 - confirmed 2026-10-22
 confirmed-ip-2a833d48fc,79.124.59.82,IP,high,high,AB,Inbound probe of WAN - Spark syslog 2026-10-22 - seen in Spark logs 2026-11-28 - confirmed 2026-10-22
 confirmed-ip-7d34f04acb,178.20.210.152,IP,high,high,AB,Inbound probe of WAN - Spark syslog 2026-10-22 - seen in Spark logs 2026-12-28 - confirmed 2026-10-22
-confirmed-ip-3d2c9dab56,1.215.138.43,IP,medium,high,AB,Inbound probe of WAN - Spark syslog 2026-10-22 - confirmed 2026-10-22
+confirmed-ip-3d2c9dab56,1.215.138.43,IP,medium,high,AB,Inbound probe of WAN - Spark syslog 2026-10-22 - confirmed 2027-01-01
 confirmed-ip-ef1a4f52dd,185.242.226.95,IP,medium,high,AB,Inbound probe of WAN - Spark syslog 2026-10-22 - seen in Spark logs 2026-12-30 - confirmed 2026-10-22
 confirmed-ip-8170254d3e,185.242.226.91,IP,medium,high,AB,Inbound probe of WAN - Spark syslog 2026-10-22 - seen in Spark logs 2026-12-30 - confirmed 2026-10-22
 confirmed-ip-399bb68e8d,185.242.226.60,IP,medium,high,AB,Inbound probe of WAN - Spark syslog 2026-10-22 - seen in Spark logs 2026-12-31 - confirmed 2026-10-22
@@ -601,18 +597,18 @@ confirmed-ip-c09d2c11a7,85.217.149.57,IP,high,high,AB,Inbound probe of WAN - Spa
 confirmed-ip-001a0e58a5,209.97.129.94,IP,medium,high,AB,Inbound probe of WAN - Spark syslog 2026-10-22 - seen in Spark logs 2026-11-28 - confirmed 2026-10-22
 confirmed-ip-15b8c01139,85.217.140.42,IP,high,high,AB,Inbound probe of WAN - Spark syslog 2026-10-22 - seen in Spark logs 2026-12-10 - confirmed 2026-10-22
 confirmed-ip-21e26aa939,66.132.172.239,IP,high,high,AB,Inbound probe of WAN - Spark syslog 2026-10-22 - seen in Spark logs 2026-12-28 - confirmed 2026-10-22
-confirmed-ip-82f14e1deb,91.92.242.142,IP,high,high,AB,Inbound probe of WAN - Spark syslog 2026-10-22 - confirmed 2026-10-22
-confirmed-ip-4a817b48aa,91.231.89.189,IP,medium,high,AB,Inbound probe of WAN - Spark syslog 2026-10-22 - confirmed 2026-10-22
-confirmed-ip-5f0993fd85,91.231.89.197,IP,medium,high,AB,Inbound probe of WAN - Spark syslog 2026-10-22 - confirmed 2026-10-22
-confirmed-ip-efa1eb5b88,91.230.168.77,IP,medium,high,AB,Inbound probe of WAN - Spark syslog 2026-10-22 - confirmed 2026-10-22
+confirmed-ip-82f14e1deb,91.92.242.142,IP,high,high,AB,Inbound probe of WAN - Spark syslog 2026-10-22 - confirmed 2027-01-01
+confirmed-ip-4a817b48aa,91.231.89.189,IP,medium,high,AB,Inbound probe of WAN - Spark syslog 2026-10-22 - confirmed 2027-01-01
+confirmed-ip-5f0993fd85,91.231.89.197,IP,high,high,AB,Inbound probe of WAN - Spark syslog 2026-10-22 - confirmed 2027-01-01
+confirmed-ip-efa1eb5b88,91.230.168.77,IP,medium,high,AB,Inbound probe of WAN - Spark syslog 2026-10-22 - confirmed 2027-01-01
 confirmed-ip-6147885e29,31.184.195.246,IP,high,high,AB,Inbound probe of WAN - Spark syslog 2026-10-22 - seen in Spark logs 2026-12-28 - confirmed 2026-10-22
 confirmed-ip-f9753dd77d,193.163.125.89,IP,high,high,AB,Inbound probe of WAN - Spark syslog 2026-10-22 - seen in Spark logs 2026-12-09 - confirmed 2026-10-22
-confirmed-ip-e2564f34eb,91.230.168.145,IP,medium,high,AB,Inbound probe of WAN - Spark syslog 2026-10-22 - confirmed 2026-10-22
+confirmed-ip-e2564f34eb,91.230.168.145,IP,medium,high,AB,Inbound probe of WAN - Spark syslog 2026-10-22 - confirmed 2027-01-01
 confirmed-ip-ee3c20fd70,207.90.244.17,IP,high,high,AB,Inbound probe of WAN - Spark syslog 2026-10-22 - seen in Spark logs 2026-12-12 - confirmed 2026-10-22
 confirmed-ip-7e121602f4,156.225.1.10,IP,high,high,AB,Inbound probe of WAN - Spark syslog 2026-10-22 - seen in Spark logs 2026-12-28 - confirmed 2026-10-22
 confirmed-ip-8e7ca401f0,167.71.173.4,IP,medium,high,AB,Inbound probe of WAN - Spark syslog 2026-10-22 - seen in Spark logs 2026-10-29 - confirmed 2026-10-22
 confirmed-ip-cea5aba0a1,193.163.125.77,IP,high,high,AB,Inbound probe of WAN - Spark syslog 2026-10-22 - seen in Spark logs 2026-12-12 - confirmed 2026-10-22
-confirmed-ip-679d0b6a11,91.231.89.25,IP,high,high,AB,Inbound probe of WAN - Spark syslog 2026-10-22 - confirmed 2026-10-22
+confirmed-ip-679d0b6a11,91.231.89.25,IP,high,high,AB,Inbound probe of WAN - Spark syslog 2026-10-22 - confirmed 2027-01-01
 confirmed-ip-c071d53335,193.163.125.75,IP,high,high,AB,Inbound probe of WAN - Spark syslog 2026-10-22 - seen in Spark logs 2026-12-10 - confirmed 2026-10-22
 confirmed-ip-5c01d21afc,193.163.125.101,IP,medium,high,AB,Inbound probe of WAN - Spark syslog 2026-10-22 - seen in Spark logs 2026-12-15 - confirmed 2026-10-22
 confirmed-ip-5ef831f6c4,193.163.125.94,IP,high,high,AB,Inbound probe of WAN - Spark syslog 2026-10-22 - seen in Spark logs 2026-12-14 - confirmed 2026-10-22
@@ -623,14 +619,14 @@ confirmed-ip-7e25f4c4a8,185.94.111.1,IP,high,high,AB,Inbound probe of WAN - Spar
 confirmed-ip-828ad14b15,77.90.185.20,IP,high,high,AB,Inbound probe of WAN - Spark syslog 2026-10-22 - seen in Spark logs 2026-11-01 - confirmed 2026-10-22
 confirmed-ip-7ff125d1b4,85.217.149.56,IP,high,high,AB,Inbound probe of WAN - Spark syslog 2026-10-22 - seen in Spark logs 2026-12-18 - confirmed 2026-10-22
 confirmed-ip-c3de8c9e45,85.217.140.27,IP,high,high,AB,Inbound probe of WAN - Spark syslog 2026-10-22 - seen in Spark logs 2026-12-10 - confirmed 2026-10-22
-confirmed-ip-86212bbbcc,94.154.43.7,IP,high,high,AB,Inbound probe of WAN - Spark syslog 2026-10-22 - confirmed 2026-10-22
-confirmed-ip-569e80c892,190.104.47.210,IP,high,high,AB,Inbound probe of WAN - Spark syslog 2026-10-22 - confirmed 2026-10-22
-confirmed-ip-7679556c8b,195.211.255.90,IP,medium,high,AB,Inbound probe of WAN - Spark syslog 2026-10-22 - confirmed 2026-10-22
+confirmed-ip-86212bbbcc,94.154.43.7,IP,high,high,AB,Inbound probe of WAN - Spark syslog 2026-10-22 - confirmed 2027-01-01
+confirmed-ip-569e80c892,190.104.47.210,IP,medium,high,AB,Inbound probe of WAN - Spark syslog 2026-10-22 - confirmed 2027-01-01
+confirmed-ip-7679556c8b,195.211.255.90,IP,medium,high,AB,Inbound probe of WAN - Spark syslog 2026-10-22 - confirmed 2027-01-01
 confirmed-ip-011b4fa7c9,23.111.14.187,IP,medium,high,AB,Inbound probe of WAN - Spark syslog 2026-10-22 - seen in Spark logs 2026-11-28 - confirmed 2026-10-22
-confirmed-ip-aa88444d10,91.230.168.37,IP,medium,high,AB,Inbound probe of WAN - Spark syslog 2026-10-22 - confirmed 2026-10-22
+confirmed-ip-aa88444d10,91.230.168.37,IP,medium,high,AB,Inbound probe of WAN - Spark syslog 2026-10-22 - confirmed 2027-01-01
 confirmed-ip-2a831bb20d,193.163.125.100,IP,medium,high,AB,Inbound probe of WAN - Spark syslog 2026-10-22 - seen in Spark logs 2026-12-13 - confirmed 2026-10-22
 confirmed-ip-d53f536401,85.217.149.38,IP,high,high,AB,Inbound probe of WAN - Spark syslog 2026-10-22 - seen in Spark logs 2026-12-14 - confirmed 2026-10-22
-confirmed-ip-d3e5f11ca4,91.230.168.81,IP,high,high,AB,Inbound probe of WAN - Spark syslog 2026-10-22 - confirmed 2026-10-22
+confirmed-ip-d3e5f11ca4,91.230.168.81,IP,high,high,AB,Inbound probe of WAN - Spark syslog 2026-10-22 - confirmed 2027-01-01
 confirmed-ip-5dbbf6e1fd,193.163.125.95,IP,high,high,AB,Inbound probe of WAN - Spark syslog 2026-10-22 - seen in Spark logs 2026-12-10 - confirmed 2026-10-22
 confirmed-ip-b14ad6ff8a,85.217.149.45,IP,high,high,AB,Inbound probe of WAN - Spark syslog 2026-10-22 - seen in Spark logs 2026-12-15 - confirmed 2026-10-22
 confirmed-ip-49208c8da3,157.20.144.241,IP,medium,high,AB,Inbound probe of WAN - Spark syslog 2026-10-22 - seen in Spark logs 2026-10-29 - confirmed 2026-10-22
@@ -639,7 +635,7 @@ confirmed-ip-fb1544d6ca,45.63.4.69,IP,high,high,AB,Inbound probe of WAN - Spark 
 confirmed-ip-04212754d6,193.163.125.79,IP,high,high,AB,Inbound probe of WAN - Spark syslog 2026-10-22 - seen in Spark logs 2026-12-10 - confirmed 2026-10-22
 confirmed-ip-3a8fb9226b,45.148.10.188,IP,high,high,AB,Inbound probe of WAN - Spark syslog 2026-10-22 - seen in Spark logs 2026-12-28 - confirmed 2026-10-22
 confirmed-ip-ef9ab6384f,193.163.125.85,IP,high,high,AB,Inbound probe of WAN - Spark syslog 2026-10-22 - seen in Spark logs 2026-12-09 - confirmed 2026-10-22
-confirmed-ip-eacb0e6987,91.231.89.177,IP,medium,high,AB,Inbound probe of WAN - Spark syslog 2026-10-22 - confirmed 2026-10-22
+confirmed-ip-eacb0e6987,91.231.89.177,IP,medium,high,AB,Inbound probe of WAN - Spark syslog 2026-10-22 - confirmed 2027-01-01
 confirmed-ip-14795a9e17,193.163.125.90,IP,high,high,AB,Inbound probe of WAN - Spark syslog 2026-10-22 - seen in Spark logs 2026-12-10 - confirmed 2026-10-22
 confirmed-ip-f741709f0f,66.132.186.140,IP,medium,high,AB,Inbound probe of WAN - Spark syslog 2026-10-22 - seen in Spark logs 2026-12-29 - confirmed 2026-10-22
 confirmed-ip-cdca609406,23.111.14.190,IP,medium,high,AB,Inbound probe of WAN - Spark syslog 2026-10-22 - seen in Spark logs 2026-11-28 - confirmed 2026-10-22
@@ -652,7 +648,6 @@ confirmed-ip-945bbcd969,74.117.6.146,IP,high,high,AB,Inbound probe of WAN - Spar
 confirmed-ip-67f093b067,185.242.226.71,IP,high,high,AB,Inbound probe of WAN - Spark syslog 2026-10-22 - seen in Spark logs 2026-12-29 - confirmed 2026-10-22
 confirmed-ip-ce4fd0b34f,85.217.149.61,IP,high,high,AB,Inbound probe of WAN - Spark syslog 2026-10-22 - seen in Spark logs 2026-12-15 - confirmed 2026-10-22
 confirmed-ip-a84b87422e,23.111.14.189,IP,medium,high,AB,Inbound probe of WAN - Spark syslog 2026-10-22 - seen in Spark logs 2026-10-29 - confirmed 2026-10-22
-confirmed-ip-321d3f09d9,77.239.124.249,IP,medium,high,AB,Inbound probe of WAN - Spark syslog 2026-10-22 - confirmed 2026-10-22
 trusted-ip-220037623d,157.230.234.35,IP,high,high,AB,MuddyWater - External export 2026-10-22 - added unchecked 2026-10-22
 trusted-ip-65fcf619d3,23.94.145.120,IP,high,high,AB,MuddyWater - External export 2026-10-22 - added unchecked 2026-10-22
 trusted-sha256-4b8579df8a,923725b6bcb38ed64a192db425290ccf904113df230fe2f55816f780000dd296,SHA256,high,high,AV,MuddyWater - External export 2026-10-22 - added unchecked 2026-10-22
@@ -1765,24 +1760,23 @@ trusted-url-015264967a,https://quaxcheck.com.tr/api/d/chromelevator.exe,URL,high
 trusted-url-9a77a4443b,https://estudarebomai.com/MSI_081838.png,URL,high,high,AB,Payload - External export 2026-10-22 - added unchecked 2026-10-22
 trusted-url-dacacf5491,http://ursosmart.lol/api/ps,URL,high,high,AB,Payload - External export 2026-10-22 - added unchecked 2026-10-22
 confirmed-ip-71b92bdda3,162.216.150.83,IP,medium,high,AB,Inbound probe of WAN - Spark dashboard 2026-10-22 - seen in Spark logs 2026-12-01 - confirmed 2026-10-22
-confirmed-ip-dfe9f8fea3,50.6.241.208,IP,medium,high,AB,Inbound probe of WAN - Spark dashboard 2026-10-22 - confirmed 2026-10-22
-confirmed-ip-72b39bbea1,211.252.100.132,IP,medium,high,AB,Inbound probe of WAN - Spark dashboard 2026-10-22 - confirmed 2026-10-22
+confirmed-ip-dfe9f8fea3,50.6.241.208,IP,high,high,AB,Inbound probe of WAN - Spark dashboard 2026-10-22 - confirmed 2027-01-01
+confirmed-ip-72b39bbea1,211.252.100.132,IP,medium,high,AB,Inbound probe of WAN - Spark dashboard 2026-10-22 - confirmed 2027-01-01
 confirmed-ip-c4a49f6f26,147.185.133.19,IP,medium,high,AB,Inbound probe of WAN - Spark dashboard 2026-10-22 - seen in Spark logs 2026-12-04 - confirmed 2026-10-22
-confirmed-ip-3af4a9742e,119.192.128.163,IP,high,high,AB,Inbound probe of WAN - Spark dashboard 2026-10-22 - confirmed 2026-10-22
-confirmed-ip-bed5038749,213.230.93.71,IP,medium,high,AB,Inbound probe of WAN - Spark dashboard 2026-10-22 - confirmed 2026-10-22
-confirmed-ip-0435af33fc,195.184.76.69,IP,medium,high,AB,Inbound probe of WAN - Spark dashboard 2026-10-22 - confirmed 2026-10-22
+confirmed-ip-3af4a9742e,119.192.128.163,IP,high,high,AB,Inbound probe of WAN - Spark dashboard 2026-10-22 - confirmed 2027-01-01
+confirmed-ip-bed5038749,213.230.93.71,IP,high,high,AB,Inbound probe of WAN - Spark dashboard 2026-10-22 - confirmed 2027-01-01
+confirmed-ip-0435af33fc,195.184.76.69,IP,medium,high,AB,Inbound probe of WAN - Spark dashboard 2026-10-22 - confirmed 2027-01-01
 confirmed-ip-3b933ca4bc,193.176.29.23,IP,medium,high,AB,Inbound probe of WAN - Spark dashboard 2026-10-22 - seen in Spark logs 2026-12-29 - confirmed 2026-10-22
-confirmed-ip-721f12d6db,103.146.159.173,IP,high,high,AB,Inbound probe of WAN - Spark dashboard 2026-10-22 - confirmed 2026-10-22
+confirmed-ip-721f12d6db,103.146.159.173,IP,high,high,AB,Inbound probe of WAN - Spark dashboard 2026-10-22 - confirmed 2027-01-01
 confirmed-ip-9ccdd20cb0,86.38.187.165,IP,high,high,AB,Inbound probe of WAN - Spark dashboard 2026-10-22 - seen in Spark logs 2026-12-08 - confirmed 2026-10-22
 confirmed-ip-137bd6049b,66.132.195.50,IP,high,high,AB,Inbound probe of WAN - Spark dashboard 2026-10-22 - seen in Spark logs 2026-12-17 - confirmed 2026-10-22
-confirmed-ip-a230c85954,66.117.5.228,IP,medium,high,AB,Inbound probe of WAN - Spark dashboard 2026-10-22 - confirmed 2026-10-22
+confirmed-ip-a230c85954,66.117.5.228,IP,high,high,AB,Inbound probe of WAN - Spark dashboard 2026-10-22 - confirmed 2027-01-01
 confirmed-ip-ee517e5bff,195.178.110.159,IP,medium,high,AB,Inbound probe of WAN - Spark dashboard 2026-10-22 - seen in Spark logs 2026-11-06 - confirmed 2026-10-22
 confirmed-ip-8c9052bd1b,162.216.150.244,IP,medium,high,AB,Inbound probe of WAN - Spark dashboard 2026-10-22 - seen in Spark logs 2027-01-01 - confirmed 2026-10-22
-confirmed-ip-a03632f2a0,115.190.52.2,IP,high,high,AB,Inbound probe of WAN - Spark dashboard 2026-10-22 - confirmed 2026-10-22
+confirmed-ip-a03632f2a0,115.190.52.2,IP,medium,high,AB,Inbound probe of WAN - Spark dashboard 2026-10-22 - confirmed 2027-01-01
 confirmed-ip-90864734cf,85.217.140.46,IP,high,high,AB,Inbound probe of WAN - Spark dashboard 2026-10-22 - seen in Spark logs 2026-12-18 - confirmed 2026-10-22
-confirmed-ip-b8d203b1d8,84.54.73.46,IP,medium,high,AB,Inbound probe of WAN - Spark dashboard 2026-10-22 - confirmed 2026-10-22
-confirmed-ip-5ec142e840,62.150.237.107,IP,medium,high,AB,Inbound probe of WAN - Spark dashboard 2026-10-22 - confirmed 2026-10-22
-confirmed-ip-b077b152ac,171.225.216.46,IP,medium,high,AB,bot test - sent from Telegram - confirmed 2026-10-29
+confirmed-ip-5ec142e840,62.150.237.107,IP,medium,high,AB,Inbound probe of WAN - Spark dashboard 2026-10-22 - confirmed 2027-01-01
+confirmed-ip-b077b152ac,171.225.216.46,IP,medium,high,AB,bot test - sent from Telegram - confirmed 2027-01-01
 confirmed-domain-1f6ea701e9,81service.in,Domain,low,high,AB,News 2026-10-28 Indian bank card-protection phishing APKs - confirmed 2026-10-30
 confirmed-domain-f80f7eeee0,imanagec.online,Domain,high,high,AB,News 2026-10-28 Indian bank card-protection phishing APKs - confirmed 2026-10-30
 confirmed-domain-a52944aa44,applypointguides.in,Domain,high,high,AB,News 2026-10-28 Indian bank card-protection phishing APKs - confirmed 2026-10-30
@@ -1826,16 +1820,15 @@ confirmed-domain-f3643d33dc,serviceshelp.online,Domain,medium,high,AB,News 2026-
 confirmed-domain-23e92e0c6b,www.icppuser.online,Domain,high,high,AB,News 2026-10-28 Indian bank card-protection phishing trojans - confirmed 2026-10-31
 confirmed-domain-f577afc586,www.icuser.online,Domain,medium,high,AB,News 2026-10-28 Indian bank card-protection phishing trojans - confirmed 2026-10-31
 confirmed-domain-b345f48e96,www.protectcc.online,Domain,high,high,AB,News 2026-10-28 Indian bank card-protection phishing trojans - confirmed 2026-10-31
-confirmed-ip-cd80ec18d8,144.31.244.184,IP,medium,high,AB,News 2026-10-28 Android banking trojan C2 India - confirmed 2026-10-31
-confirmed-ip-d6a3e00ac0,46.151.182.28,IP,medium,high,AB,News 2026-10-28 Android banking trojan C2 India - confirmed 2026-10-31
+confirmed-ip-cd80ec18d8,144.31.244.184,IP,high,high,AB,News 2026-10-28 Android banking trojan C2 India - confirmed 2027-01-01
+confirmed-ip-d6a3e00ac0,46.151.182.28,IP,medium,high,AB,News 2026-10-28 Android banking trojan C2 India - confirmed 2027-01-01
 confirmed-domain-9c95087850,accessor.fud2026.com,Domain,high,high,AB,News 2026-10-28 Android banking trojan C2 India - confirmed 2026-10-31
 confirmed-domain-dfcd7d2a70,fud2026.com,Domain,high,high,AB,News 2026-10-28 Android banking trojan C2 India - confirmed 2026-10-31
-confirmed-ip-5cfc38a500,193.9.44.239,IP,medium,high,AB,Inbound probe of WAN - Spark syslog 2026-10-31 - confirmed 2026-10-31
 confirmed-domain-e3a74f52fa,js-static.cfd,Domain,high,high,AB,News 2026-10-29 ClickFix fake Cloudflare verification pages - confirmed 2026-11-01
 confirmed-url-4f81b47faa,https://js-static.cfd/embed.js?v=24,URL,low,high,AB,News 2026-10-29 ClickFix fake Cloudflare verification pages - confirmed 2026-11-01
 confirmed-url-3aa290c1f2,https://cf-id.com/?ray-id=nz0ovm2jq2g68i,URL,low,high,AB,News 2026-10-29 ClickFix fake Cloudflare verification pages - confirmed 2026-11-01
 confirmed-ip-3b1866c0d4,216.180.246.195,IP,medium,high,AB,Inbound probe of WAN - Spark syslog 2026-11-01 - seen in Spark logs 2026-12-16 - confirmed 2026-11-01
-confirmed-ip-85d1f10391,45.90.13.169,IP,high,high,AB,News 2026-10-28 router and camera botnet infrastructure - confirmed 2026-11-02
+confirmed-ip-85d1f10391,45.90.13.169,IP,high,high,AB,News 2026-10-28 router and camera botnet infrastructure - confirmed 2027-01-01
 confirmed-ip-a0498dbdd2,62.210.142.21,IP,high,high,AB,Inbound probe of WAN - Spark syslog 2026-11-03 - seen in Spark logs 2026-12-29 - confirmed 2026-11-03
 confirmed-ip-c2b09a988b,81.12.33.38,IP,high,high,AB,Inbound probe of WAN - Spark syslog 2026-11-03 - seen in Spark logs 2026-11-03 - confirmed 2026-11-03
 confirmed-domain-6af9fcbd58,managecare.in,Domain,low,high,AB,News 2026-10-29 Indian bank card-protection phishing pages - confirmed 2026-11-04
